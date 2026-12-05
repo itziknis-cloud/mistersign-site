@@ -1,5 +1,5 @@
 /* MisterSign offline cache. Bump VERSION on every release. */
-const VERSION='ms-v1';
+const VERSION='ms-v2';
 const SHELL=['./','index.html','manifest.webmanifest','icons/icon-192.png','icons/icon-512.png',
 'i18n/en.js','i18n/ar.js','i18n/ru.js','i18n/es.js','i18n/fr.js','i18n/de.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(VERSION).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});

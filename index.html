@@ -32,7 +32,7 @@ header{background:var(--blue2);color:light-dark(#fff,#10131c);padding:calc(18px 
 .paper [dir=auto]{text-align:start}
 header .in{max-width:860px;margin:auto;display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}
 .logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:26px;cursor:pointer;background:none;border:0;color:inherit;font-family:inherit;padding:0}
-.logo svg{width:40px;height:40px}
+.logo img{width:40px;height:40px;border-radius:10px}
 header small{opacity:.8;font-size:14px}
 nav.tabsn{max-width:860px;margin:12px auto 0;display:flex;gap:6px;overflow-x:auto}
 nav.tabsn button{flex:none;font:inherit;font-weight:700;font-size:15px;min-height:40px;padding:6px 14px;border-radius:99px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer;opacity:.85}
@@ -121,7 +121,7 @@ label.btn input{display:none}
 </head>
 <body>
 <header><div class="in">
-<button class="logo" data-a="home" aria-label="MisterSign – למסך הבית"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="4" width="26" height="32" rx="3" fill="currentColor" opacity=".18"/><path d="M12 13h16M12 18h16M12 23h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M11 31c3-4 5-4 6-1s3 2 5-1 4-2 7 1" fill="none" stroke="#ff7b6e" stroke-width="2.4" stroke-linecap="round"/></svg>MisterSign</button>
+<button class="logo" data-a="home" aria-label="MisterSign – למסך הבית"><img src="icons/icon-192.png" alt="" width="40" height="40">MisterSign</button>
 <div class="hdr-r"><small>יוצרים הסכם, שולחים לחתימה ומקבלים אותו חתום</small><select id="lang" aria-label="Language"></select></div>
 </div><nav class="tabsn" id="nav"><button data-a="home" data-v="home">ההסכמים שלי</button><button data-a="mylib" data-v="mylib">הספרייה שלי</button><button data-a="lib" data-v="lib">הסכמים מובנים</button></nav></header>
 <main id="app"><p class="mute">טוען…</p></main>
