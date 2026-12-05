@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MisterSign</title>
+<meta name="description" content="MisterSign – create agreements, send them for signature and get them back signed. Everything stays on your device.">
+<meta name="theme-color" content="#18287a">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MisterSign">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700;800&family=Frank+Ruhl+Libre:wght@400;700&family=Amatic+SC:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, trustworthy, like a notary's desk; short clear Hebrew.
+   IDEA: a sheet of contract paper that collects ink signatures.
+   PICTURE: the agreement paper itself with its signature lines; the pad is the hero on the signer screen.
+   COLOUR and TYPE: warm paper, deep ink blue, one stamp-red accent; Heebo UI, Frank Ruhl for the contract, Amatic for typed signatures.
+   LAYOUT: one calm column up to 860px; header band; cards stack on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#efeae0,#10131c);--paper:light-dark(#fffdf8,#1a1e2b);--ink:light-dark(#141836,#e8e7f1);--mute:light-dark(#5d6078,#9da1b8);--line:light-dark(#ddd6c6,#2d3245);--blue:light-dark(#2340b0,#8fa3ff);--blue2:light-dark(#18287a,#c3cdff);--stamp:light-dark(#c3352b,#ff7b6e);--ok:light-dark(#1d7448,#6fd59f);--okbg:light-dark(#e3f3e9,#173326);--wbg:light-dark(#fff1d6,#3a2f14);--wink:light-dark(#8a5a00,#f3c76b);--sig:light-dark(#1b2a8f,#a9b8ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Heebo,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--blue2);color:light-dark(#fff,#10131c);padding:calc(18px + env(safe-area-inset-top)) max(5vw,16px,env(safe-area-inset-right)) 18px max(5vw,16px,env(safe-area-inset-left))}
+.hdr-r{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#lang{width:auto;min-height:38px;padding:4px 10px;font-size:14px;font-weight:700;border-radius:99px;background:transparent;color:inherit;border:1.5px solid currentColor}#lang option{color:#141836;background:#fff}
+.pw-plans{display:grid;gap:10px;margin:14px 0}.pw-plan{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;text-align:start;font:inherit;color:var(--ink);background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;width:100%}.pw-plan[aria-pressed=true]{border-color:var(--blue);background:light-dark(#f3f5ff,#161b33)}.pw-plan b{font-size:18px}.pw-plan .pr{font-weight:800;font-size:18px}.pw-plan .sv{grid-column:1/-1;font-size:13px;color:var(--ok);font-weight:700}
+.pw-list{margin:8px 0 0;padding-inline-start:20px}.pw-list li{margin:3px 0}.pw-fine{font-size:12px;color:var(--mute);margin-top:12px}.pw-fine a{color:inherit}
+.paper [dir=auto]{text-align:start}
+header .in{max-width:860px;margin:auto;display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:26px;cursor:pointer;background:none;border:0;color:inherit;font-family:inherit;padding:0}
+.logo svg{width:40px;height:40px}
+header small{opacity:.8;font-size:14px}
+nav.tabsn{max-width:860px;margin:12px auto 0;display:flex;gap:6px;overflow-x:auto}
+nav.tabsn button{flex:none;font:inherit;font-weight:700;font-size:15px;min-height:40px;padding:6px 14px;border-radius:99px;border:1.5px solid currentColor;background:transparent;color:inherit;cursor:pointer;opacity:.85}
+nav.tabsn button[aria-current=page]{background:light-dark(#fff,#10131c);color:var(--blue2);opacity:1;border-color:transparent}
+main{max-width:860px;margin:auto;padding:24px max(4vw,14px,env(safe-area-inset-left)) calc(80px + env(safe-area-inset-bottom))}
+h1{font-size:clamp(28px,5vw,40px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+h2{font-size:21px;margin:0 0 12px}
+.mute{color:var(--mute)}.small{font-size:14px}
+.btn{font:inherit;font-weight:700;min-height:44px;padding:9px 18px;border-radius:10px;border:1.5px solid var(--blue);background:var(--blue);color:light-dark(#fff,#10131c);cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;justify-content:center}
+.btn.g{background:transparent;color:var(--blue)}.btn.r{background:transparent;border-color:var(--stamp);color:var(--stamp)}
+.btn.wa{background:#1f9d55;border-color:#1f9d55;color:#fff}.btn.sm{min-height:38px;padding:6px 12px;font-size:14px}
+.btn:focus-visible,input:focus-visible,textarea:focus-visible,.tab:focus-visible{outline:3px solid var(--stamp);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.top{display:flex;justify-content:space-between;align-items:end;gap:14px;flex-wrap:wrap;margin-bottom:18px}
+.card{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+.ag{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;cursor:pointer;text-align:start;width:100%;font:inherit;color:inherit}
+.ag:hover{border-color:var(--blue)}.ag b{font-size:18px}
+.bar{grid-column:1/-1;height:6px;border-radius:9px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.chip{font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap;background:var(--line);color:var(--ink);align-self:start}
+.chip.ok{background:var(--okbg);color:var(--ok)}.chip.w{background:var(--wbg);color:var(--wink)}
+label{display:block;font-weight:500;font-size:14px;margin-bottom:4px}
+input,textarea,select{font:inherit;font-size:16px;width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);min-height:44px}
+textarea{min-height:300px;line-height:1.7;font-family:"Frank Ruhl Libre",serif;font-size:17px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.tpls{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.tpl{flex:none;font:inherit;font-size:14px;font-weight:500;padding:8px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;min-height:40px}
+.tpl:hover{border-color:var(--blue)}
+.signer{border:1px dashed var(--line);border-radius:12px;padding:12px;margin-bottom:10px;position:relative}
+.signer .x{position:absolute;inset-inline-end:8px;top:8px}
+.paper{background:#fffdf8;color:#16193a;border-radius:6px;box-shadow:0 1px 0 #d8d0bd,0 18px 40px -18px rgba(20,24,54,.35);padding:clamp(22px,5vw,52px);margin-bottom:18px;font-family:"Frank Ruhl Libre",serif;position:relative}
+.paper h1{font-family:"Frank Ruhl Libre",serif;text-align:center;font-size:clamp(26px,4.4vw,36px);margin-bottom:4px}
+.paper .meta{text-align:center;color:#6a6c80;font:14px Heebo,sans-serif;margin-bottom:22px}
+.paper .txt{font-size:17px;line-height:1.85;overflow-wrap:anywhere}.paper .txt p{margin:0 0 .35em;white-space:pre-wrap}.paper .txt .gap{height:.6em}
+.paper .txt .cl{display:grid;grid-template-columns:2.4em minmax(0,1fr);margin-bottom:.45em}.paper .txt .no{font-weight:700}
+.paper .txt .rec{padding-inline-start:1.2em;text-indent:-1.2em}.paper .txt .hd{font-weight:700;margin-top:.4em}.paper .txt .sub{color:#4a4d66}
+.paper .txt .made{text-align:center;color:#4a4d66}.paper .txt .end{font-weight:700;text-align:center;margin-top:.8em}
+.sigs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:22px;margin-top:34px}
+.sb{text-align:center;font:14px Heebo,sans-serif;color:#44465c}
+.sb .sl{height:78px;border-bottom:1.5px solid #16193a;display:flex;align-items:end;justify-content:center;color:#1b2a8f}
+.sb svg{width:100%;max-width:230px;height:76px}
+.sb .pend{color:#a09a88;font-size:13px;padding-bottom:6px}
+.tsig{font-family:"Amatic SC",cursive;font-size:44px;line-height:1;color:#1b2a8f;padding-bottom:4px}
+.sb b{display:block;color:#16193a;font-size:15px;margin-top:6px}
+.idin{margin:10px auto 0;max-width:260px}.idin img{width:100%;display:block;border:1px solid #ddd6c6;border-radius:6px}.idin figcaption{font-size:12px;color:#6a6c80;margin-top:3px}
+.stamp{position:absolute;top:18px;inset-inline-start:18px;border:2.5px solid #c3352b;color:#c3352b;font:800 14px Heebo,sans-serif;padding:4px 10px;border-radius:6px;transform:rotate(8deg);opacity:.85}
+.fp{font:13px/1.4 ui-monospace,monospace;direction:ltr;unicode-bidi:isolate}
+.sr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:14px 0;border-top:1px solid var(--line)}
+.sr:first-of-type{border-top:0}.sr .row{grid-column:1/-1}
+.tabs{display:flex;gap:6px;margin:12px 0}
+.tab{font:inherit;font-weight:700;min-height:42px;padding:6px 16px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:var(--ink);cursor:pointer}
+.tab[aria-selected=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.padw{position:relative;background:#fffdf8;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+canvas{display:block;width:100%;aspect-ratio:3/1;touch-action:none;color:#1b2a8f;cursor:crosshair}
+.padw .base{position:absolute;inset-inline:8%;bottom:24%;border-bottom:1.5px dashed #c9c1ad;pointer-events:none}
+.padw .hint{position:absolute;inset-inline-start:12px;top:8px;font-size:13px;color:#a09a88;pointer-events:none}
+.typed{background:#fffdf8;border:1.5px solid var(--line);border-radius:12px;min-height:110px;display:flex;align-items:center;justify-content:center;font-family:"Amatic SC",cursive;font-size:56px;color:#1b2a8f}
+.chk{display:flex;gap:10px;align-items:flex-start;margin:14px 0;font-weight:400;font-size:15px}.chk input{width:22px;height:22px;min-height:0;flex:none;margin-top:2px}
+.err{color:var(--stamp);font-weight:700;min-height:1.5em}
+.ok-box{text-align:center;padding:28px 18px}.ok-box svg{width:84px;height:84px}
+.empty{text-align:center;padding:30px 16px}.empty svg{width:min(260px,70%);height:auto}
+.toast{position:fixed;bottom:18px;inset-inline:0;margin:auto;width:max-content;max-width:92vw;background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:10px;font-weight:500;opacity:0;transform:translateY(20px);transition:.25s;pointer-events:none;z-index:9}
+.toast.on{opacity:1;transform:none}
+table{width:100%;border-collapse:collapse;font:14px Heebo,sans-serif}td,th{text-align:start;padding:6px 4px;border-bottom:1px solid #e6dfcf}
+.note{font-size:13px;color:var(--mute);margin-top:6px}
+.tpl.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}.tpl.my{border-color:var(--stamp)}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-bottom:18px}.lc{display:flex;flex-direction:column;gap:6px;margin:0}.lc b{font-size:17px}.lc p{margin:0}.lc .row{margin-top:auto}
+.idth{height:56px;width:auto;border-radius:6px;border:1px solid var(--line)}
+.ids{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}.ids figure{margin:0}.ids img{width:100%;border:1px solid #ddd6c6;border-radius:6px;display:block}.ids figcaption{font-size:14px;text-align:center;margin-top:6px}
+label.btn input{display:none}
+.sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center}.sheet[hidden]{display:none}
+.sh-bg{position:absolute;inset:0;background:rgba(10,12,30,.55)}
+.sh-box{position:relative;background:var(--paper);color:var(--ink);width:min(560px,100%);max-height:88vh;overflow:auto;border-radius:18px 18px 0 0;padding:22px 18px 26px;box-shadow:0 -10px 40px rgba(0,0,0,.3);animation:up .25s ease-out}
+@media(min-width:700px){.sheet{align-items:center}.sh-box{border-radius:18px}}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+.sh-x{position:absolute;top:10px;inset-inline-end:10px;width:44px;height:44px;border-radius:50%;border:0;background:var(--line);color:var(--ink);font-size:18px;cursor:pointer}
+.sh-box h2{font-size:22px;margin:0 0 4px;margin-inline-end:50px}.sh-p{border-top:1px solid var(--line);padding:14px 0}.sh-p:first-of-type{border-top:0}
+.sh-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.sh-btns .btn{padding:8px 6px;font-size:15px}
+.btn.sms{background:#2340b0;border-color:#2340b0;color:#fff}.btn.ml{background:#c3352b;border-color:#c3352b;color:#fff}
+.sh-done{opacity:.55}
+.legal{border:1.5px solid var(--wink);background:var(--wbg);color:var(--ink);border-radius:12px;padding:12px 16px;margin-bottom:16px}.legal b{color:var(--wink)}.legal p{margin:4px 0 0;font-size:15px}
+.legal-s{font-size:13px;color:var(--wink);margin:8px 0 0;font-weight:500}
+.idcard{margin-top:14px;padding:14px;border:2px dashed var(--blue);border-radius:12px;background:light-dark(#f3f5ff,#161b33)}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+@media(max-width:600px){.sr .row .btn{flex:1 1 40%}.top .btn{width:100%}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:#6a6c80}}
+</style>
+</head>
+<body>
+<header><div class="in">
+<button class="logo" data-a="home" aria-label="MisterSign – למסך הבית"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="4" width="26" height="32" rx="3" fill="currentColor" opacity=".18"/><path d="M12 13h16M12 18h16M12 23h9" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M11 31c3-4 5-4 6-1s3 2 5-1 4-2 7 1" fill="none" stroke="#ff7b6e" stroke-width="2.4" stroke-linecap="round"/></svg>MisterSign</button>
+<div class="hdr-r"><small>יוצרים הסכם, שולחים לחתימה ומקבלים אותו חתום</small><select id="lang" aria-label="Language"></select></div>
+</div><nav class="tabsn" id="nav"><button data-a="home" data-v="home">ההסכמים שלי</button><button data-a="mylib" data-v="mylib">הספרייה שלי</button><button data-a="lib" data-v="lib">הסכמים מובנים</button></nav></header>
+<main id="app"><p class="mute">טוען…</p></main>
+<div class="toast" id="toast" role="status"></div>
+<div class="sheet" id="sheet" hidden><div class="sh-bg" data-a="shclose"></div><div class="sh-box" role="dialog" aria-modal="true" aria-labelledby="sh-t"><button class="sh-x" data-a="shclose" aria-label="סגור">✕</button><div id="sh-c"></div></div></div>
+<script>
+{
+const APP_URL='https://mistersign.app/';
+/* ---------- i18n ---------- */
+const LANGS=[['he','עברית','rtl','he-IL'],['en','English','ltr','en-US'],['ar','العربية','rtl','ar-u-nu-latn'],['ru','Русский','ltr','ru-RU'],['es','Español','ltr','es-ES'],['fr','Français','ltr','fr-FR'],['de','Deutsch','ltr','de-DE']];
+const MS=window.MS_I18N=window.MS_I18N||{};
+let LANG='he',DICT=null,LOC='he-IL';
+const L=s=>{if(!DICT||s==null)return s;s=String(s);const k=s.trim();if(!k)return s;let r=DICT.s[k];if(r==null)for(const[re,t]of DICT.p){const m=k.match(re);if(m){r=t.replace(/\$(\d)/g,(_,i)=>L(m[i]||''));break}}return r==null?s:s.replace(k,()=>r)};
+const NT='.txt,textarea,script,style,.tsig,.fp,[data-nt]';
+function trDom(root){if(!DICT||!root)return;const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const ns=[];while(w.nextNode())ns.push(w.currentNode);
+for(const n of ns){if(!/[\u0590-\u05FF]/.test(n.nodeValue)||n.parentElement?.closest(NT))continue;n.nodeValue=L(n.nodeValue)}
+for(const el of root.querySelectorAll('[placeholder],[aria-label],[alt],[title],[data-l]'))for(const a of['placeholder','aria-label','alt','title','data-l']){const x=el.getAttribute(a);if(x&&/[\u0590-\u05FF]/.test(x))el.setAttribute(a,L(x))}}
+const loadPack=l=>MS[l]?Promise.resolve(MS[l]):new Promise((res,rej)=>{const t=document.createElement('script');t.src='i18n/'+l+'.js';t.onload=()=>res(MS[l]);t.onerror=rej;document.head.appendChild(t)});
+const pickLang=()=>{try{const x=localStorage.getItem('ms-lang');if(x&&LANGS.some(l=>l[0]===x))return x}catch{}for(const n of navigator.languages||[navigator.language||'he']){const c=String(n).slice(0,2).toLowerCase();if(c==='iw')return'he';if(LANGS.some(l=>l[0]===c))return c}return'en'};
+async function setLang(l,save){let pk=null;if(l!=='he'){try{pk=await loadPack(l)}catch{l='he'}}
+LANG=l;const m=LANGS.find(x=>x[0]===l);LOC=m[3];document.documentElement.lang=l;document.documentElement.dir=m[2];
+DICT=pk?{s:pk.ui,p:(pk.re||[]).map(([a,b])=>[new RegExp(a),b])}:null;TPL=pk?buildTpl(pk.tpl):TPL_HE;FMT=pk?.tpl?.fmt||null;
+if(save)try{localStorage.setItem('ms-lang',l)}catch{}
+const sel=document.getElementById('lang');if(sel){sel.innerHTML=LANGS.map(x=>`<option value="${x[0]}"${x[0]===l?' selected':''}>${x[1]}</option>`).join('')}
+document.title='MisterSign';
+trHeader()}
+function trHeader(){const hd=document.querySelector('header');const sel=document.getElementById('lang');for(const n of hd.querySelectorAll('small,#nav button,.logo'))if(n.dataset.he==null)n.dataset.he=n.tagName==='BUTTON'&&!n.classList.contains('logo')?n.textContent:'';
+for(const b of hd.querySelectorAll('#nav button'))b.textContent=DICT?L(b.dataset.he):b.dataset.he;const sm=hd.querySelector('small');if(!sm.dataset.h0)sm.dataset.h0=sm.textContent;sm.textContent=DICT?L(sm.dataset.h0):sm.dataset.h0;
+const lg=hd.querySelector('.logo');if(!lg.dataset.a0)lg.dataset.a0=lg.getAttribute('aria-label');lg.setAttribute('aria-label',DICT?L(lg.dataset.a0):lg.dataset.a0);
+for(const x of document.querySelectorAll('.sh-x')){if(!x.dataset.a0)x.dataset.a0=x.getAttribute('aria-label');x.setAttribute('aria-label',DICT?L(x.dataset.a0):x.dataset.a0)}}
+let FMT=null;
+const buildTpl=P=>{const o={free:{c:'',n:P.freeName,t:'',r:['',''],x:''}};const W=P.words;
+const head=r=>`${W.made}\n\n${W.between}\n${W.party}\n${W.here.replace('{r}',r[0])}\n\n${W.and}\n${W.party}\n${W.here.replace('{r}',r[1])}`;
+for(const[k,t]of Object.entries(P.items)){if(t.x){o[k]={c:t.c,n:t.n,t:t.t,r:t.r,x:t.x};continue}
+o[k]={c:t.c,n:t.n,t:t.t,r:t.r,x:`${head(t.r)}\n\n${t.rec.map((x,i)=>(i?W.rec2:W.rec1)+x+';').join('\n')}\n\n${W.therefore}\n\n${[W.c1,...t.cl].map((x,i)=>`${i+1}. ${x}`).join('\n')}\n\n${W.end}`}}return o};
+const app=document.getElementById('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const A='0123456789abcdefghijklmnopqrstuv';
+const b32=u8=>{let o='',b=0,n=0;for(const x of u8){b=(b<<8)|x;n+=8;while(n>=5){o+=A[(b>>>(n-5))&31];n-=5}b&=(1<<n)-1}if(n>0)o+=A[(b<<(5-n))&31];return o};
+const unb32=s=>{const out=[];let b=0,n=0;for(const ch of s){const v=A.indexOf(ch);if(v<0)throw new Error('bad');b=(b<<5)|v;n+=5;if(n>=8){out.push((b>>>(n-8))&255);n-=8;b&=(1<<n)-1}}return new Uint8Array(out)};
+const pack=async o=>{const s=new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('deflate-raw'));return b32(new Uint8Array(await new Response(s).arrayBuffer()))};
+const unpack=async c=>{const s=new Blob([unb32(c)]).stream().pipeThrough(new DecompressionStream('deflate-raw'));return JSON.parse(await new Response(s).text())};
+const sha=async t=>{try{const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch{let h=2166136261;for(const c of t)h=Math.imul(h^c.codePointAt(0),16777619)>>>0;return h.toString(16).padStart(16,'0')}};
+const fp=h=>(h||'').slice(0,16).toUpperCase().match(/.{4}/g)?.join('-')||'';
+const base=()=>APP_URL||location.href.split('#')[0];
+const linkOf=code=>base()+'#'+code;
+const fmt=t=>new Date(t).toLocaleString(LOC,{dateStyle:'short',timeStyle:'short'});
+const uid0=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const waNum=p=>{let d=(p||'').replace(/\D/g,'');if(d.startsWith('0')&&/Jerusalem|Hebron|Gaza|Tel_Aviv/.test(Intl.DateTimeFormat().resolvedOptions().timeZone||''))d='972'+d.slice(1);return d};
+const device=()=>{const u=navigator.userAgent;const os=(/iPhone|iPad|Android|Windows|Mac OS X|Linux/.exec(u)||['מכשיר'])[0].replace('Mac OS X','Mac');const br=(/Edg|SamsungBrowser|Firefox|CriOS|Chrome|Safari/.exec(u)||['דפדפן'])[0].replace('CriOS','Chrome').replace('Edg','Edge');return os+' · '+br};
+let toastT;const toast=m=>{const t=document.getElementById('toast');t.textContent=L(m);t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3200)};
+const copy=async txt=>{try{await navigator.clipboard.writeText(txt);toast('הקישור הועתק')}catch{toast('לא הצלחתי להעתיק – סמן את הקישור והעתק ידנית')}};
+
+const HEAD=r=>`שנערך ונחתם ב________ ביום ________
+
+בין:
+________, ת"ז ________, מרחוב ________
+(להלן: "${r[0]}")
+
+לבין:
+________, ת"ז ________, מרחוב ________
+(להלן: "${r[1]}")`;
+const T=(c,n,t,r,rec,cl)=>({c,n,t,r,x:`${HEAD(r)}
+
+${rec.map((x,i)=>(i?'והואיל ו':'הואיל ו')+x+(i===rec.length-1?';':';')).join('\n')}
+
+לפיכך הוסכם, הוצהר והותנה בין הצדדים כדלקמן:
+
+${['המבוא להסכם זה מהווה חלק בלתי נפרד ממנו.',...cl].map((x,i)=>`${i+1}. ${x}`).join('\n')}
+
+ולראיה באו הצדדים על החתום:`});
+let TPL;const TPL_HE={
+free:{c:'',n:'טקסט חופשי',t:'',r:['',''],x:''},
+loan:T('כסף','הלוואה בין חברים','הסכם הלוואה',['המלווה','הלווה'],['הלווה פנה אל המלווה בבקשה לקבל הלוואה, והמלווה הסכים להעמיד לו הלוואה בתנאים המפורטים להלן'],[
+'המלווה יעמיד ללווה הלוואה בסך ________ ₪ (להלן: "סכום ההלוואה"), שתועבר ביום ________ באמצעות ________.',
+'הלווה ישיב את סכום ההלוואה במלואו עד יום ________, בתשלום אחד או ב-____ תשלומים חודשיים שווים, שישולמו ב-____ בכל חודש.',
+'ההלוואה אינה נושאת ריבית, אלא אם הסכימו הצדדים אחרת בכתב.',
+'הלווה רשאי לפרוע את ההלוואה, כולה או חלקה, לפני המועד וללא קנס.',
+'איחור של יותר מ-30 ימים בתשלום כלשהו יעמיד את יתרת סכום ההלוואה לפירעון מיידי.',
+'כל שינוי בהסכם זה ייעשה בכתב ובחתימת שני הצדדים.']),
+rent:T('דיור','שכירות דירה','הסכם שכירות בלתי מוגנת',['המשכיר','השוכר'],['המשכיר הוא הבעלים של הדירה ברחוב ________ בעיר ________ (להלן: "הדירה")','השוכר מעוניין לשכור את הדירה בשכירות בלתי מוגנת, והמשכיר מסכים להשכירה לו, הכול בתנאים המפורטים להלן'],[
+'המשכיר משכיר לשוכר את הדירה, והשוכר שוכר אותה, לתקופה שמיום ________ ועד יום ________ (להלן: "תקופת השכירות").',
+'דמי השכירות יעמדו על ________ ₪ לחודש, וישולמו עד ה-____ בכל חודש באמצעות ________.',
+'השוכר מצהיר כי ראה את הדירה ומצא אותה מתאימה למטרותיו.',
+'בתקופת השכירות יישא השוכר בתשלומי החשמל, המים, הגז, הארנונה ודמי ועד הבית.',
+'להבטחת התחייבויותיו ימסור השוכר ביטחון בסך ________ ₪, שיוחזר לו בתום תקופת השכירות בניכוי נזקים, אם יהיו.',
+'השוכר ישמור על הדירה, ובתום התקופה ישיב אותה במצב שבו קיבל אותה, למעט בלאי סביר.',
+'תיקונים הנובעים מבלאי סביר יבוצעו על חשבון המשכיר, בתוך זמן סביר מקבלת הודעה מהשוכר.',
+'השוכר לא יעביר את הדירה, כולה או חלקה, לאחר, אלא בהסכמת המשכיר מראש ובכתב.']),
+nda:T('עסקים','סודיות','הסכם סודיות',['הצד המגלה','הצד המקבל'],['הצדדים מנהלים ביניהם מגעים בעניין ________ (להלן: "המטרה")','במסגרת המגעים עשוי הצד המגלה למסור לצד המקבל מידע שאינו נחלת הכלל, והצדדים מעוניינים להסדיר את השמירה על סודיותו'],[
+'"מידע סודי" הוא כל מידע עסקי, מסחרי, טכני או אישי שיימסר לצד המקבל, בכל דרך שהיא, ושאינו נחלת הכלל.',
+'הצד המקבל ישמור את המידע הסודי בסודיות מלאה, לא יגלה אותו לאחר ולא ישתמש בו אלא לצורך המטרה.',
+'ההתחייבות אינה חלה על מידע שהיה ידוע לצד המקבל לפני קבלתו, על מידע שהפך לנחלת הכלל שלא באשמתו, או על מידע שגילויו נדרש על פי דין.',
+'בתום המגעים, או לפי דרישת הצד המגלה, ישיב הצד המקבל או ישמיד כל עותק של המידע הסודי שבידיו.',
+'התחייבויות הצד המקבל לפי הסכם זה יעמדו בתוקפן למשך ____ שנים מיום חתימתו.']),
+free2:T('עבודה ושירותים','עבודת פרילנס','הסכם למתן שירותים',['המזמין','נותן השירות'],['המזמין מעוניין לקבל מנותן השירות את השירותים המפורטים להלן','נותן השירות מצהיר כי יש לו הידע, הניסיון והאמצעים הדרושים לשם כך'],[
+'נותן השירות יספק למזמין את השירותים הבאים: ________ (להלן: "השירותים").',
+'השירותים יסופקו עד יום ________, בהתאם לאבני הדרך הבאות: ________.',
+'בתמורה ישלם המזמין לנותן השירות ________ ₪ בתוספת מע"מ כדין, כנגד חשבונית, לפי פריסת התשלומים הבאה: ________.',
+'התמורה כוללת עד ____ סבבי תיקונים. שינויים מעבר לכך יתומחרו בנפרד ובהסכמה מראש.',
+'עם תשלום התמורה במלואה יעברו למזמין זכויות השימוש בתוצרי השירותים.',
+'נותן השירות פועל כקבלן עצמאי, ואין בין הצדדים יחסי עובד ומעביד.',
+'נותן השירות ישמור בסודיות כל מידע שיגיע אליו במסגרת מתן השירותים.']),
+part:T('עסקים','שותפות','הסכם שותפות',['השותף הראשון','השותף השני'],['הצדדים מעוניינים להקים ולנהל במשותף את המיזם ________ (להלן: "המיזם")','הצדדים מעוניינים להסדיר את זכויותיהם וחובותיהם בקשר למיזם'],[
+'חלקי הצדדים במיזם יהיו: ____% לשותף הראשון ו-____% לשותף השני.',
+'כל שותף יעמיד למיזם את ההשקעה הבאה: ________.',
+'הרווחים וההפסדים יחולקו בין השותפים לפי חלקיהם במיזם.',
+'החלטות מהותיות, ובהן התחייבות בסכום העולה על ________ ₪, יתקבלו בהסכמת כל השותפים.',
+'כל שותף יקדיש למיזם את הזמן והמאמץ הנדרשים, ולא יתחרה בו במישרין או בעקיפין.',
+'שותף המבקש לפרוש יודיע על כך בכתב ____ ימים מראש, והשותף האחר יהיה רשאי לרכוש את חלקו לפי שוויו באותה עת.']),
+roommates:T('דיור','שותפים לדירה','הסכם שותפים לדירה',['השותף הראשון','השותף השני'],['הצדדים שוכרים יחד את הדירה ברחוב ________ בעיר ________ (להלן: "הדירה")','הצדדים מעוניינים להסדיר ביניהם את חלוקת התשלומים ואת השימוש בדירה'],[
+'כל שותף ישלם ________ ₪ מדמי השכירות החודשיים, עד ה-____ בכל חודש.',
+'חשבונות החשמל, המים, הגז, הארנונה והאינטרנט יתחלקו בין השותפים בחלקים שווים.',
+'החדר שבשימושו הבלעדי של השותף הראשון: ________. החדר שבשימושו הבלעדי של השותף השני: ________. שאר שטחי הדירה ישמשו את שני השותפים.',
+'ניקיון השטחים המשותפים ייעשה לפי תורנות שבועית.',
+'שותף המבקש לעזוב את הדירה יודיע על כך ____ ימים מראש, ויישא בחלקו בתשלומים עד כניסת שותף מחליף או עד תום תקופת השכירות, לפי המוקדם.']),
+sublet:T('דיור','שכירות משנה','הסכם שכירות משנה',['השוכר המקורי','שוכר המשנה'],['השוכר המקורי שוכר מבעל הדירה את הדירה ברחוב ________ בעיר ________ (להלן: "הדירה")','בעל הדירה הסכים להשכרת הדירה בשכירות משנה, ושוכר המשנה מעוניין לשכור אותה'],[
+'השוכר המקורי משכיר לשוכר המשנה את הדירה לתקופה שמיום ________ ועד יום ________.',
+'דמי השכירות לתקופה יעמדו על ________ ₪, וישולמו ________.',
+'שוכר המשנה ישמור על הדירה ועל תכולתה, וישיב אותן בתום התקופה במצב שבו קיבל אותן.',
+'שוכר המשנה יישא בחשבונות השוטפים בתקופת השכירות, לפי קריאת המונים בתחילתה ובסופה.',
+'שוכר המשנה ימסור פיקדון בסך ________ ₪, שיוחזר לו בתום התקופה בניכוי נזקים, אם יהיו.',
+'שוכר המשנה יקיים את הוראות הסכם השכירות המקורי החלות על השימוש בדירה.']),
+carsale:T('רכב ומכר','מכר רכב','הסכם מכר רכב',['המוכר','הקונה'],['המוכר הוא הבעלים הרשום של רכב מסוג ________, שנת ייצור ____, מספר רישוי ________ (להלן: "הרכב")','הקונה מעוניין לרכוש את הרכב, והמוכר מעוניין למכור אותו לו'],[
+'המוכר מוכר לקונה את הרכב תמורת ________ ₪ (להלן: "התמורה"), שתשולם ________.',
+'מד המרחק של הרכב מראה ________ ק"מ במועד החתימה.',
+'הקונה מצהיר כי בדק את הרכב, או שניתנה לו האפשרות לבדוק אותו, והוא מקבל אותו במצבו הנוכחי.',
+'המוכר מצהיר כי הרכב בבעלותו, וכי אין עליו שעבוד, עיקול או חוב, למעט: ________.',
+'הרכב יימסר לקונה ביום ________, והעברת הבעלות במשרד הרישוי תבוצע עד יום ________.',
+'ממועד מסירת הרכב יישא הקונה בכל דוח, קנס או נזק הקשורים לשימוש ברכב.']),
+itemsale:T('רכב ומכר','מכר פריט','הסכם מכר',['המוכר','הקונה'],['המוכר הוא הבעלים של ________ (להלן: "הממכר")','הקונה מעוניין לרכוש את הממכר, והמוכר מעוניין למכור אותו לו'],[
+'המוכר מוכר לקונה את הממכר תמורת ________ ₪, שישולמו ________.',
+'הממכר יימסר לקונה ביום ________ ב________.',
+'הקונה מצהיר כי ראה את הממכר והוא מקבל אותו במצבו, למעט פגמים נסתרים שלא הובאו לידיעתו.',
+'המוכר מצהיר כי הממכר בבעלותו המלאה וכי הוא רשאי למכור אותו.']),
+lend:T('אישי ומשפחה','השאלת ציוד','הסכם השאלה',['המשאיל','השואל'],['המשאיל הוא הבעלים של ________ (להלן: "הציוד")','השואל מבקש לשאול את הציוד, והמשאיל מסכים להשאילו לו בתנאים המפורטים להלן'],[
+'המשאיל משאיל לשואל את הציוד לתקופה שמיום ________ ועד יום ________.',
+'ההשאלה ניתנת ללא תמורה / בתמורה לסך של ________ ₪.',
+'השואל ישתמש בציוד בזהירות, ורק לצורך ________.',
+'במקרה של נזק או אובדן יישא השואל בעלות התיקון, או בשווי הציוד בסך ________ ₪.',
+'השואל ישיב את הציוד בתום התקופה, במקום ובמצב שבו קיבל אותו.']),
+contractor:T('עבודה ושירותים','קבלן שיפוצים','הסכם לביצוע עבודות שיפוץ',['המזמין','הקבלן'],['המזמין מעוניין לבצע עבודות שיפוץ בנכס ברחוב ________ בעיר ________ (להלן: "הנכס")','הקבלן מצהיר כי הוא בעל הידע, הניסיון וכוח האדם הדרושים לביצוע העבודות'],[
+'הקבלן יבצע בנכס את העבודות הבאות: ________ (להלן: "העבודות"), בהתאם למפרט המצורף להסכם זה.',
+'העבודות יתחילו ביום ________ ויסתיימו עד יום ________.',
+'התמורה הכוללת תעמוד על ________ ₪ כולל מע"מ, ותשולם בשלבים הבאים: ________.',
+'החומרים יסופקו על ידי ________.',
+'הקבלן אחראי לביצוע העבודות באופן מקצועי, לבטיחות באתר ולפינוי הפסולת על חשבונו.',
+'הקבלן יתקן על חשבונו כל ליקוי שיתגלה בעבודות בתוך ____ חודשים מיום סיומן.',
+'על כל יום איחור בסיום העבודות שאינו נובע מהמזמין, ישלם הקבלן פיצוי מוסכם בסך ________ ₪.']),
+employee:T('עבודה ושירותים','העסקת עובד','הסכם העסקה',['המעסיק','העובד'],['המעסיק מעוניין להעסיק את העובד, והעובד מעוניין לעבוד אצל המעסיק, בתנאים המפורטים להלן'],[
+'העובד יועסק בתפקיד ________, החל מיום ________.',
+'היקף המשרה: ____ שעות שבועיות, בימים ________.',
+'שכרו של העובד יעמוד על ________ ₪ לחודש / לשעה, וישולם לא יאוחר מה-9 בכל חודש.',
+'העובד יהיה זכאי לחופשה שנתית, דמי מחלה, דמי הבראה, הפרשות לפנסיה והחזר הוצאות נסיעה, בהתאם לדין.',
+'____ החודשים הראשונים להעסקה יהיו תקופת ניסיון.',
+'כל צד רשאי להביא את ההעסקה לסיומה בהודעה מוקדמת, בהתאם לדין.',
+'העובד ישמור בסודיות כל מידע עסקי שיגיע אליו במסגרת עבודתו.']),
+babysit:T('אישי ומשפחה','בייביסיטר ומטפלת','הסכם העסקת מטפל/ת',['ההורה','המטפל/ת'],['ההורה מעוניין להעסיק את המטפל/ת בשמירה על ילדיו, ________ (להלן: "הילדים")'],[
+'המטפל/ת ישמור/תשמור על הילדים בימים ________, בשעות ________.',
+'התמורה תעמוד על ________ ₪ לשעה, ותשולם ________.',
+'המטפל/ת לא ישאיר/תשאיר את הילדים ללא השגחה, ולא יכניס/תכניס אורחים לבית ללא אישור ההורה.',
+'במקרה חירום יפנה/תפנה המטפל/ת מיד להורה בטלפון ________, ובמידת הצורך למד"א בטלפון 101.',
+'מידע רפואי ורגישויות של הילדים: ________.',
+'ביטול משמרת יימסר לפחות ____ שעות מראש.']),
+event:T('עבודה ושירותים','ספק לאירוע','הסכם הזמנת שירותים לאירוע',['המזמין','הספק'],['המזמין עורך אירוע ביום ________ ב________ (להלן: "האירוע")','המזמין מעוניין להזמין מהספק שירותים לאירוע, והספק מעוניין לספקם'],[
+'הספק יספק לאירוע את השירותים הבאים: ________ (להלן: "השירותים"), החל מהשעה ________.',
+'התמורה הכוללת תעמוד על ________ ₪. מקדמה בסך ________ ₪ תשולם במעמד החתימה, והיתרה תשולם עד ________.',
+'ביטול על ידי המזמין עד ____ ימים לפני האירוע יזכה אותו בהחזר המקדמה. ביטול לאחר מכן לא יזכה בהחזר.',
+'ביטול על ידי הספק יחייב אותו להשיב למזמין את מלוא הסכומים ששולמו.',
+'דרישות מיוחדות: ________.']),
+receipt:T('כסף','אישור קבלת תשלום','אישור קבלת כספים',['המשלם','המקבל'],['המשלם התחייב לשלם למקבל סכום כסף עבור ________, והצדדים מעוניינים לתעד את התשלום'],[
+'המקבל מאשר כי קיבל מהמשלם ביום ________ סך של ________ ₪.',
+'התשלום בוצע במזומן / בהעברה בנקאית / בשיק מספר ________.',
+'עם קבלת התשלום, אין למקבל כל טענה או דרישה נוספת כלפי המשלם בעניין זה / יתרת החוב עומדת על ________ ₪.']),
+debt:T('כסף','הסדר חוב בתשלומים','הסכם להסדר חוב',['הנושה','החייב'],['החייב חב לנושה סכום של ________ ₪, נכון ליום חתימת הסכם זה (להלן: "החוב")','הצדדים מעוניינים להסדיר את פירעון החוב בתשלומים'],[
+'החייב מאשר את החוב ומתחייב לפרוע אותו כמפורט בהסכם זה.',
+'החוב ייפרע ב-____ תשלומים חודשיים של ________ ₪ כל אחד, החל מיום ________.',
+'התשלומים יועברו לחשבון: ________.',
+'איחור של יותר מ-____ ימים בתשלום כלשהו יעמיד את מלוא יתרת החוב לפירעון מיידי.',
+'עם השלמת התשלומים, לא תהיה לנושה כל טענה נוספת כלפי החייב בקשר לחוב.']),
+settle:T('עסקים','פשרה וסילוק','הסכם פשרה',['הצד הראשון','הצד השני'],['בין הצדדים התגלעה מחלוקת בעניין ________ (להלן: "המחלוקת")','מבלי להודות בטענה כלשהי, הצדדים מעוניינים לסיים את המחלוקת בדרך של פשרה'],[
+'הצד ________ ישלם לצד ________ סך של ________ ₪, עד יום ________ (להלן: "סכום הפשרה").',
+'עם תשלום סכום הפשרה, כל צד מוותר על כל טענה, דרישה או תביעה כלפי הצד האחר בקשר למחלוקת.',
+'אם הוגשו הליכים משפטיים בעניין המחלוקת, הצדדים יפעלו לסיומם בתוך ____ ימים מתשלום סכום הפשרה.',
+'הצדדים ישמרו בסודיות על תנאי הסכם זה.']),
+photo:T('אישי ומשפחה','הסכמה לשימוש בתמונות','הסכמה לשימוש בצילומים',['המצלם','המצולם'],['ביום ________ צולמו תמונות וסרטונים שבהם מופיע המצולם, במסגרת ________ (להלן: "הצילומים")'],[
+'המצולם מסכים כי המצלם ישתמש בצילומים באתר אינטרנט, ברשתות החברתיות, בדפוס וב________.',
+'השימוש בצילומים יהיה ללא תמורה / בתמורה לסך של ________ ₪.',
+'המצלם לא ישתמש בצילומים באופן משפיל, פוגעני או מטעה.',
+'המצולם רשאי לבטל את הסכמתו לשימושים עתידיים, בהודעה בכתב.']),
+waiver:T('אישי ומשפחה','השתתפות בפעילות','הצהרת השתתפות בפעילות',['המארגן','המשתתף'],['המשתתף מבקש להשתתף בפעילות ________ שתתקיים ביום ________ (להלן: "הפעילות")'],[
+'המשתתף מצהיר כי מצב בריאותו מאפשר לו להשתתף בפעילות, וכי מסר למארגן כל מידע רפואי הנוגע לעניין.',
+'המשתתף מתחייב לפעול לפי הוראות הבטיחות של המארגן והמדריכים.',
+'המשתתף מצהיר כי הוא מודע לסיכונים הרגילים הכרוכים בפעילות.',
+'איש קשר לשעת חירום: ________, טלפון ________.']),
+commit:{c:'אישי ומשפחה',n:'כתב התחייבות',t:'כתב התחייבות',r:['המתחייב'],x:`אני, הח"מ, ________, ת"ז ________, מרחוב ________, מתחייב בזאת כלפי ________ (להלן: "המוטב") כדלקמן:
+
+1. ________.
+2. לבצע את האמור לא יאוחר מיום ________.
+3. אם לא אעמוד בהתחייבותי, ________.
+
+התחייבות זו ניתנת מרצוני החופשי, לאחר שקראתי והבנתי את תוכנה.
+
+ולראיה באתי על החתום:`},
+endwork:T('עסקים','סיום התקשרות','הסכם לסיום התקשרות',['הצד הראשון','הצד השני'],['ביום ________ נחתם בין הצדדים הסכם בעניין ________ (להלן: "ההסכם המקורי")','הצדדים מעוניינים לסיים את ההתקשרות ביניהם בהסכמה, בתנאים המפורטים להלן'],[
+'ההתקשרות לפי ההסכם המקורי תסתיים ביום ________.',
+'עד מועד הסיום ישלים הצד ________ את: ________.',
+'התשלום הסופי בסך ________ ₪ ישולם עד יום ________.',
+'כל צד ישיב לצד האחר כל ציוד, חומר ומידע השייכים לו.',
+'עם ביצוע האמור, לא תהיה לצד כלשהו טענה נוספת כלפי הצד האחר בקשר להסכם המקורי.'])
+};
+const REC=()=>FMT?.rec?new RegExp(FMT.rec,'i'):/^(הואיל|והואיל)/;
+const prev=x=>{const L=String(x||'').split('\n').map(l=>l.trim()).filter(Boolean);return(L.find(l=>/^(הואיל|\d+\.)/.test(l)||REC().test(l))||L[0]||'').replace(/^הואיל\s?ו/,'').replace(REC(),'').replace(/^\d+\.\s*/,'').replace(/[;:]$/,'').slice(0,120)};
+const LEGAL=`<div class="legal" role="note"><b>הבהרה משפטית</b><p>ההסכמים באפליקציה הם נוסח לדוגמה בלבד. הם אינם ייעוץ משפטי ואינם תחליף לו. כל עסקה שונה, ונוסח שמתאים למקרה אחד עלול שלא להתאים למקרה אחר. לפני החתימה מומלץ להתייעץ עם עורך דין.</p></div>`;
+const LEGAL_S=`<p class="legal-s">הנוסח הוא לדוגמה בלבד ואינו ייעוץ משפטי. לפני החתימה מומלץ להתייעץ עם עורך דין.</p>`;
+const applyTpl=(d,t)=>{d.text=t.x;if(t.t)d.title=t.t;const empty=d.signers.every(s=>!s.n.trim()&&!s.p.trim()&&!s.e.trim());if(empty&&t.r.length)d.signers=t.r.map(r=>({n:'',r,p:'',e:''}));else d.signers.forEach((s,i)=>{if(t.r[i])s.r=t.r[i]})};
+const safeImg=u=>/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u||'')?u:'';
+const idAnnex=sg=>'';const idAnnexOld=sg=>{const s=sg.filter(x=>safeImg(x.idimg));if(!s.length)return'';return`<div class="paper" style="font-family:Heebo,sans-serif"><h2>נספח: צילומי תעודות זהות</h2><div class="ids">${s.map(x=>`<figure><img src="${x.idimg}" alt="צילום תעודת זהות של ${esc(x.sig?.name||x.n)}"><figcaption>${esc(x.sig?.name||x.n)}${x.r?' · '+esc(x.r):''}</figcaption></figure>`).join('')}</div></div>`};
+const shrink=(file,max,q,gray)=>new Promise((res,rej)=>{const u=URL.createObjectURL(file);const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);if(gray)x.filter='grayscale(1)';x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL('image/jpeg',q))};im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'))};im.src=u});
+
+const JS={};const loadJs=src=>JS[src]||(JS[src]=new Promise((res,rej)=>{const t=document.createElement('script');t.src=src;t.onload=res;t.onerror=()=>{delete JS[src];rej(new Error('load'))};document.head.appendChild(t)}));
+async function ocr(blobs){const sm=await window.claude?.use?.('sample');if(!sm)throw new Error('noocr');const lim=await sm.limits?.().catch(()=>null);if(lim&&!lim.images)throw new Error('noocr');
+const r=await sm('לפניך תמונה או סריקה של הסכם. העתק את כל הטקסט שלו במדויק, באותה שפה ובאותו סדר, עם שורות ופסקאות כמו במקור. אל תוסיף הסברים, כותרות משלך או סימוני Markdown. במקום חתימות, חותמות או שדות ריקים כתוב ________. החזר רק את טקסט ההסכם.',{images:blobs,modelTier:'default'});return r.text||''}
+async function readFile(f){const n=f.name.toLowerCase();
+if(/\.(txt|md|text)$/.test(n)||f.type==='text/plain')return f.text();
+if(n.endsWith('.docx')){await loadJs('mammoth.browser.min.js');return(await window.mammoth.extractRawText({arrayBuffer:await f.arrayBuffer()})).value}
+if(n.endsWith('.pdf')||f.type==='application/pdf'){await loadJs('pdf.min.js');const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc='pdf.worker.min.js';const pdf=await L.getDocument({data:new Uint8Array(await f.arrayBuffer())}).promise;const out=[];
+for(let i=1;i<=pdf.numPages;i++){const tc=await(await pdf.getPage(i)).getTextContent();const rows=[];let row=[],lastY=null;const flush=()=>{if(row.length)rows.push(row);row=[]};for(const it of tc.items){const y=it.transform?.[5];if(lastY!==null&&y!==undefined&&Math.abs(y-lastY)>2)flush();if(it.str)row.push(it);else if(it.hasEOL&&!row.length)rows.push([]);if(it.hasEOL)flush();if(y!==undefined)lastY=y}flush();
+out.push(rows.map(r=>{const all=r.map(i=>i.str).join(''),rtl=(all.match(/[\u0590-\u05FF]/g)||[]).length>(all.match(/[A-Za-z]/g)||[]).length;if(!rtl)return r.map(i=>i.str).join('');let l=r.slice().sort((a,b)=>(b.transform[4]+(b.width||0))-(a.transform[4]+(a.width||0))).map(i=>i.str).join('').replace(/\s{2,}/g,' ').trim();
+l=l.replace(/^([.)])\s?(.*?)(\d+)$/,'$3$1 $2').replace(/\s\.(\S+)$/,' $1.').replace(/^\.(\S+)\s/,'$1. ');return l}).join('\n'))}
+const t=out.join('\n\n');if(t.replace(/\s/g,'').length>=40)return t;
+const blobs=[];for(let i=1;i<=Math.min(pdf.numPages,4);i++){const pg=await pdf.getPage(i);const vp=pg.getViewport({scale:1.6});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;blobs.push(await new Promise(r=>c.toBlob(r,'image/jpeg',.85)))}return ocr(blobs)}
+if(f.type.startsWith('image/'))return ocr([f]);
+if(n.endsWith('.doc'))throw new Error('doc');throw new Error('type')}
+const newT=()=>({title:'',text:'',f:'',roles:''});
+async function upload(f,mode){if(mode==='lib')view={name:'tedit',d:newT()};else if(view.name!=='edit'&&view.name!=='tedit')view={name:'edit',d:newDraft()};const v=view;v.upErr=false;v.up=`קורא את "${f.name}"…${/\.pdf$|^image/.test(f.type)||/\.pdf$/i.test(f.name)?' (בסריקה או תמונה זה יכול לקחת עד דקה)':''}`;render();
+try{let t=fixHeb(await readFile(f));t=(t||'').replace(/\r/g,'').replace(/ /g,' ').replace(/[ \t]+\n/g,'\n').replace(/\n{3,}/g,'\n\n').trim();if(!t)throw new Error('empty');if(view!==v)return;
+const first=(t.split('\n').find(l=>l.trim())||'').trim();if(!v.d.title.trim())v.d.title=first.length<=60?first:f.name.replace(/\.[^.]+$/,'');v.d.text=t;v.up=`הנוסח נטען מ"${f.name}". עבור עליו ותקן אם צריך, ואז הוסף חותמים.`}
+catch(err){const m=err?.code==='not_granted'?'noocr':err?.code==='rate_limited'?'rate':err?.message;v.upErr=true;
+v.up=m==='noocr'?'קריאת טקסט מתמונה או מסריקה לא זמינה כאן. העלה קובץ Word, PDF עם טקסט או קובץ טקסט.':m==='rate'?'יותר מדי בקשות כרגע. נסה שוב בעוד דקה.':m==='doc'?'קובצי .doc ישנים לא נתמכים. שמור את הקובץ ב-Word בפורמט .docx ונסה שוב.':m==='type'?'סוג הקובץ לא נתמך. אפשר להעלות Word (.docx), PDF, תמונה או קובץ טקסט.':m==='empty'?'לא נמצא טקסט בקובץ.':m==='load'?'לא הצלחתי לטעון את רכיב הקריאה. בדוק את החיבור ונסה שוב.':'לא הצלחתי לקרוא את הקובץ.'}
+if(view===v){render();scrollTo(0,0)}}
+const upBtn=(cls,mode)=>`<label class="btn ${cls}">${mode==='lib'?'העלה לספרייה מקובץ':'העלה הסכם מקובץ'}<input type="file" accept=".docx,.pdf,.txt,.md,image/*" data-up="${mode||1}"></label>`;
+const idPick=(key,has)=>`<label class="btn g sm">${has?'צלם שוב':'צלם ת"ז'}<input type="file" accept="image/*" capture="environment" data-idf="${key}"></label><label class="btn g sm">${has?'החלף קובץ':'צרף קובץ ת"ז'}<input type="file" accept="image/*" data-idf="${key}"></label>`;
+
+
+/* ---------- downloads: native share sheet in the app, file download on the web ---------- */
+const CAP=window.Capacitor,isNative=!!CAP?.isNativePlatform?.();
+const dl={async save({filename,data}){const P=CAP?.Plugins;
+if(isNative&&P?.Filesystem&&P?.Share){const r=await P.Filesystem.writeFile({path:filename,data,directory:'CACHE',encoding:'utf8'});await P.Share.share({title:filename,url:r.uri});return}
+const type=filename.endsWith('.json')?'application/json':'text/html';const f=new File([data],filename,{type});
+if(navigator.canShare?.({files:[f]})&&/iPhone|iPad|Android/.test(navigator.userAgent)){try{await navigator.share({files:[f],title:filename});return}catch(e){if(e?.name==='AbortError'){throw{code:'declined'}}}}
+const u=URL.createObjectURL(f);const a=document.createElement('a');a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}};
+/* ---------- storage: private per-user db, with this-device fallback ---------- */
+const LS='hatum-v1';let db=null,list=[],myT=[],store='none';
+const IDB={open(){return this.p||(this.p=new Promise((res,rej)=>{try{const r=indexedDB.open('hatum',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}}))},
+async get(k){const d=await this.open();return new Promise((res,rej)=>{const q=d.transaction('kv').objectStore('kv').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})},
+async set(k,v){const d=await this.open();return new Promise((res,rej)=>{const t=d.transaction('kv','readwrite');t.objectStore('kv').put(v,k);t.oncomplete=()=>res();t.onerror=()=>rej(t.error)})}};
+const lsGet=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch{return null}};
+const fixHeb=t=>String(t||'').replace(/[יִ-ﭏ]/g,c=>c.normalize('NFKC')).split('\n').map(l=>{const h=(l.match(/[א-ת]/g)||[]).length,lat=(l.match(/[A-Za-z]/g)||[]).length;if(!h||h<=lat)return l;
+return l.replace(/[à-ú]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xE0+0x05D0)).replace(/^(\d+(?:\.\d+)*\.?)(?=[א-ת])/,'$1 ')}).join('\n');
+const badHeb=t=>/[א-ת][à-ú]|[à-ú][א-ת]|[יִ-ﭏ]/.test(t||'');
+async function loadStore(){try{const[a,t]=await Promise.all([IDB.get('list'),IDB.get('tpls')]);store='idb';
+if(a===undefined){list=lsGet(LS)||[];myT=lsGet(LS+'-tpl')||[];if(list.length||myT.length)await persist()}else{list=a||[];myT=t||[]}}
+catch{list=lsGet(LS)||[];myT=lsGet(LS+'-tpl')||[];try{localStorage.setItem(LS+'-probe','1');store='ls'}catch{store='none'}}}
+async function persist(){if(store==='idb'){try{await IDB.set('list',list);await IDB.set('tpls',myT);try{localStorage.removeItem(LS);localStorage.removeItem(LS+'-tpl')}catch{}return}catch{store='ls'}}
+if(store==='ls'){try{localStorage.setItem(LS,JSON.stringify(list));localStorage.setItem(LS+'-tpl',JSON.stringify(myT));return}catch{toast('אין מקום באחסון של הדפדפן. גבה את ההסכמים לקובץ.')}}}
+const saveLocal=()=>persist();
+const get=id=>list.find(a=>a.id===id);
+async function put(ag){const i=list.findIndex(a=>a.id===ag.id);if(i<0)list.unshift(ag);else list[i]=ag;await persist()}
+async function saveTpls(){await persist()}
+async function del(id){list=list.filter(a=>a.id!==id);await persist()}
+
+/* ---------- state ---------- */
+let view={name:'home'};
+const nSigned=ag=>ag.signers.filter(s=>s.sig).length;
+const status=ag=>{const n=nSigned(ag),t=ag.signers.length;if(n===t)return['נחתם במלואו','ok'];if(ag.recv)return['התקבל חתום','ok'];const meTurn=ag.meOrder==='last'&&ag.signers.every(s=>s.me||s.sig);if(meTurn)return['תורך לחתום','w'];if(n||ag.signers.some(s=>s.sent))return[`ממתין לחתימות (${n}/${t})`,'w'];return['טיוטה','']};
+const reqFor=(ag,i)=>({...(ag.reqId?{q:1}:{}),id:ag.id,t:ag.title,x:ag.text,h:ag.hash,i,s:ag.signers.map(s=>({n:s.n,r:s.r})),o:ag.owner,c:ag.created});
+
+const fmtText=x=>String(x||'').split('\n').map(l=>{const t=l.trim();if(!t)return'<div class="gap"></div>';let m;
+if(m=t.match(/^(\d+(?:\.\d+)+|\d+(?=[.)]))[.)]?\s+(.*)$/))return`<p class="cl" dir="auto"><span class="no">${esc(m[1])}.</span><span>${esc(m[2])}</span></p>`;
+if(/^(והואיל|הואיל)/.test(t)||FMT?.rec&&REC().test(t))return`<p class="rec" dir="auto">${esc(t)}</p>`;
+if(/^ולראיה/.test(t)||FMT?.end&&new RegExp(FMT.end,'i').test(t))return`<p class="end">${esc(t)}</p>`;
+if(/^שנערך ונחתם/.test(t)||FMT?.made&&new RegExp(FMT.made,'i').test(t))return`<p class="made">${esc(t)}</p>`;
+if(/^\(להלן/.test(t)||FMT?.sub&&new RegExp(FMT.sub,'i').test(t))return`<p class="sub">${esc(t)}</p>`;
+if(t.length<70&&/:$/.test(t))return`<p class="hd">${esc(t)}</p>`;
+return`<p dir="auto">${esc(t)}</p>`}).join('');
+const sigSvg=sig=>{if(!sig)return'<div class="pend">ממתין לחתימה</div>';if(sig.k==='t')return`<div class="tsig">${esc(sig.d)}</div>`;
+const d=(sig.d||[]).map(s=>{let p=`M${s[0]} ${s[1]}`;if(s.length===2)return p+'l.1 0';for(let i=2;i<s.length;i+=2)p+=`L${s[i]} ${s[i+1]}`;return p}).join('');
+return`<svg viewBox="0 0 600 200" aria-label="חתימה"><path d="${esc(d)}" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>`};
+function docHtml(t,x,created,signers,hash,stamp){
+const done=signers.length&&signers.every(s=>s.sig);
+return`<div class="paper">${stamp&&done?'<div class="stamp">חתום ✓</div>':''}<h1 dir="auto">${esc(t)}</h1><div class="meta">נוצר ${esc(fmt(created))} · טביעת אצבע <span class="fp">${esc(fp(hash))}</span></div>
+<div class="txt">${fmtText(x)}</div>
+<div class="sigs">${signers.map(s=>`<div class="sb"><div class="sl">${sigSvg(s.sig)}</div><b>${esc(s.sig?.name||s.n)}</b>${esc(s.r||'')}${s.sig?.idn?' · ת"ז '+esc(s.sig.idn):''}${s.sig?`<div>${esc(fmt(s.sig.at))}</div>`:''}${safeImg(s.idimg)?`<figure class="idin"><img src="${s.idimg}" alt="צילום תעודת זהות של ${esc(s.sig?.name||s.n)}"><figcaption>תעודת זהות</figcaption></figure>`:''}</div>`).join('')}</div></div>`}
+const evidence=ag=>{const s=ag.signers.filter(x=>x.sig);if(!s.length)return'';return`<div class="paper" style="font-family:Heebo,sans-serif"><h2>עמוד ראיות</h2><p class="small" style="color:#6a6c80">טביעת אצבע מלאה (SHA-256) של נוסח ההסכם: <span class="fp" style="word-break:break-all">${esc(ag.hash)}</span></p><table class="stack"><thead><tr><th>חותם</th><th>תפקיד</th><th>מועד חתימה</th><th>אזור זמן</th><th>מכשיר</th><th>אופן</th></tr></thead><tbody>${s.map(x=>`<tr><td data-l="חותם">${esc(x.sig.name)}</td><td data-l="תפקיד">${esc(x.r)}</td><td data-l="מועד חתימה">${esc(fmt(x.sig.at))}</td><td data-l="אזור זמן">${esc(x.sig.tz)}</td><td data-l="מכשיר">${esc(x.sig.dev)}</td><td data-l="אופן">${x.sig.k==='t'?'הקלדה':'ציור'}${x.sig.via==='here'?', במכשיר השולח':', בקישור'}</td></tr>`).join('')}</tbody></table></div>`};
+
+/* ---------- views ---------- */
+function render(){render0();trDom(app);trHeader()}
+function render0(){
+const v=view;{const cur={home:'home',detail:'home',edit:'home',mylib:'mylib',tedit:'mylib',lib:'lib'}[v.name];for(const n of document.querySelectorAll('#nav button'))n.toggleAttribute('aria-current',n.dataset.v===cur),n.dataset.v===cur?n.setAttribute('aria-current','page'):0}
+if(v.name==='home'){
+const kind=a=>{const n=nSigned(a);return n===a.signers.length?'done':(n||a.signers.some(s=>s.sent))?'wait':'draft'};
+const all=list.slice().sort((a,b)=>b.created-a.created);const f=v.f||'all';const items=all.filter(a=>f==='all'||kind(a)===f);
+const F=[['all','הכל'],['draft','לחתימה בהמשך'],['wait','ממתינים'],['done','חתומים']];
+const card=a=>{const[st,c]=status(a);const n=nSigned(a);return`<button class="card ag" data-a="open" data-id="${esc(a.id)}"><b>${esc(a.title)}</b><span class="chip ${c}">${st}</span><span class="mute small">${a.signers.map(s=>esc(s.n)).join(' · ')} · ${esc(fmt(a.created))}</span><span></span><span class="bar"><i style="width:${n/a.signers.length*100}%"></i></span></button>`};
+app.innerHTML=`<div class="top"><div><h1>ההסכמים שלי</h1><div class="mute">${all.length?`${all.length} הסכמים · ${all.filter(a=>kind(a)==='done').length} חתומים במלואם`:'עוד אין כאן הסכמים'}</div></div><div class="row">${upBtn('g')}<button class="btn g" data-a="lib">ספריית הסכמים</button><button class="btn" data-a="new">+ הסכם חדש</button></div></div>
+${all.length?`<div class="tpls" style="margin-bottom:12px">${F.map(([k,n])=>`<button class="tpl${f===k?' on':''}" data-a="filt" data-k="${k}">${n} (${k==='all'?all.length:all.filter(a=>kind(a)===k).length})</button>`).join('')}</div>${items.length?items.map(card).join(''):`<p class="mute">${f==='draft'?'אין הסכמים ששמרת לחתימה בהמשך. בעריכת הסכם לחץ "שמור לחתימה בהמשך".':'אין הסכמים בסינון הזה.'}</p>`}`:`<div class="card empty"><svg viewBox="0 0 260 170" aria-hidden="true"><rect x="58" y="10" width="144" height="150" rx="6" fill="#fffdf8" stroke="#ddd6c6"/><path d="M80 40h100M80 56h100M80 72h70M80 88h90" stroke="#c9c1ad" stroke-width="4" stroke-linecap="round"/><path d="M80 134h100" stroke="#16193a" stroke-width="2"/><path d="M86 126c8-14 14-14 16-4s8 6 14-2 12-6 20 2 10 2 16-4" fill="none" stroke="#2340b0" stroke-width="3.5" stroke-linecap="round"/><circle cx="200" cy="44" r="22" fill="none" stroke="#c3352b" stroke-width="3"/><path d="M190 44l7 7 13-14" fill="none" stroke="#c3352b" stroke-width="3.5" stroke-linecap="round"/></svg><h2>צור את ההסכם הראשון שלך</h2><p class="mute">בחר הסכם מוכן, העלה קובץ או כתוב נוסח משלך. אחר כך הוסף את הצדדים ושלח להם קישור לחתימה בוואטסאפ, ב-SMS או במייל.</p><div class="row" style="justify-content:center"><button class="btn" data-a="new">+ הסכם חדש</button><button class="btn g" data-a="lib">ספריית הסכמים</button>${upBtn('g')}</div></div>`}
+<div class="card"><h2>קיבלת קישור או קוד?</h2><p class="mute small">הדבק כאן קישור לחתימה שקיבלת, או קישור חתימה חוזר מאחד הצדדים, והחתימה תצורף להסכם.</p><div class="row"><input id="paste" placeholder="הדבק קישור או קוד" style="flex:1 1 240px"><button class="btn g" data-a="paste">פתח</button></div></div>
+<div class="card"><h2>הפרטיות שלך</h2><p class="small mute" style="margin-top:0">${store==='none'?'<b style="color:var(--stamp)">הדפדפן הזה לא מאפשר שמירה. ההסכמים יימחקו כשתסגור את הדף, אז גבה אותם לקובץ.</b>':'ההסכמים, החתימות וצילומי תעודות הזהות נשמרים רק במכשיר הזה, בדפדפן. הם לא נשמרים בשום שרת. החתימות עוברות בין הצדדים רק בתוך הקישורים שאתם שולחים זה לזה.'} מחיקת נתוני הדפדפן תמחק אותם, ובמכשיר אחר הם לא יופיעו, לכן כדאי לגבות מדי פעם.</p><div class="row"><button class="btn g sm" data-a="backup">גבה לקובץ</button><label class="btn g sm">שחזר מגיבוי<input type="file" accept=".json,application/json" data-restore="1"></label></div></div>
+${LEGAL}`;return}
+if(v.name==='view'){const o=v.doc;const s=(o.s||[]).map(x=>({n:x.n,r:x.r,sig:x.sig,idimg:safeImg(x.idimg)}));const have=get(o.id);
+app.innerHTML=`<div class="top"><div><span class="chip ok">הסכם חתום</span><h1 style="margin-top:8px">${esc(o.t)}</h1><div class="mute">${o.o?.n?esc(o.o.n)+' שלח/ה לך עותק חתום. ':''}${v.ok?'<span style="color:var(--ok);font-weight:700">✓ הנוסח זהה לנוסח שנחתם</span>':'<span style="color:var(--stamp);font-weight:700">הנוסח לא תואם לטביעת האצבע</span>'}</div></div><div class="row"><button class="btn" data-a="vdl">⤓ הורד קובץ</button>${have?`<button class="btn g" data-a="open" data-id="${esc(o.id)}">פתח אצלי</button>`:'<button class="btn g" data-a="vsave">שמור בהסכמים שלי</button>'}</div></div>
+${docHtml(o.t,o.x,o.c,s,o.h,true)}${evidence({hash:o.h,signers:s})}<p class="note">העותק קיים רק בקישור הזה, ובמכשיר שלך אם תשמור אותו.</p>`;return}
+if(v.name==='mylib'){const q=(v.q||'').trim();const folders=[...new Set(myT.map(t=>t.f||'').filter(Boolean))].sort();const f=v.f??'הכל';
+const items=myT.map((t,i)=>[t,i]).filter(([t])=>(f==='הכל'||(t.f||'')===(f==='ללא תיקייה'?'':f))&&(!q||t.t.includes(q)||t.x.includes(q)||(t.f||'').includes(q)));
+app.innerHTML=`<div class="top"><div><h1>הספרייה שלי</h1><div class="mute">${myT.length?`${myT.length} הסכמים שמורים${folders.length?` ב-${folders.length} תיקיות`:''}. הנוסחים שלך, מוכנים לשימוש חוזר.`:'כאן נשמרים הנוסחים שלך לשימוש חוזר.'}</div></div><div class="row">${upBtn('g',"lib")}<button class="btn" data-a="tnew">+ הוסף לספרייה</button></div></div>
+${myT.length?`<input id="q" placeholder="חיפוש בספרייה שלי" value="${esc(v.q||'')}" style="margin-bottom:10px">
+<div class="tpls" style="margin-bottom:14px">${['הכל',...folders,...(myT.some(t=>!t.f)&&folders.length?['ללא תיקייה']:[])].map(x=>`<button class="tpl${x===f?' on':''}" data-a="mfold" data-k="${esc(x)}">${esc(x)} (${x==='הכל'?myT.length:myT.filter(t=>(t.f||'')===(x==='ללא תיקייה'?'':x)).length})</button>`).join('')}</div>
+<div class="lib">${items.map(([t,i])=>`<div class="card lc"><div class="small mute">${esc(t.f||'ללא תיקייה')}${t.at?' · '+esc(fmt(t.at)):''}</div><b>${esc(t.t)}</b><p class="small mute">${esc(prev(t.x))}…</p><div class="small mute">חותמים: ${(t.r||[]).filter(Boolean).map(esc).join(', ')||'לבחירתך'}</div><div class="row"><button class="btn sm" data-a="usemy" data-i="${i}">צור הסכם</button><button class="btn g sm" data-a="tedit" data-i="${i}">ערוך</button><button class="btn r sm" data-a="deltpl" data-i="${i}">${v.cdel===i?'לחץ שוב':'מחק'}</button></div></div>`).join('')||'<p class="mute">לא נמצא דבר בחיפוש הזה.</p>'}</div>`
+:`<div class="card empty"><h2>הספרייה שלך ריקה</h2><p class="mute">שמור כאן נוסחים שאתה חוזר אליהם: כתוב נוסח חדש, העלה קובץ Word או PDF, או לחץ "שמור לספרייה שלי" בהסכם קיים.</p><div class="row" style="justify-content:center"><button class="btn" data-a="tnew">+ הוסף לספרייה</button>${upBtn('g',"lib")}<button class="btn g" data-a="lib">עיין בהסכמים המובנים</button></div></div>`}`;
+if(v.focus){const qq=document.getElementById('q');qq.focus();qq.setSelectionRange(qq.value.length,qq.value.length);v.focus=false}return}
+if(v.name==='tedit'){const d=v.d;const folders=[...new Set(myT.map(t=>t.f||'').filter(Boolean))];
+app.innerHTML=`<div class="top"><div><h1>${v.i!=null?'עריכת נוסח בספרייה':'הוספה לספרייה שלי'}</h1><div class="mute">נוסח שנשמר בספרייה אינו נשלח לאיש. הוא משמש בסיס ליצירת הסכמים חדשים.</div></div><button class="btn g" data-a="mylib">חזרה</button></div>
+<div class="card"><div class="row" style="margin-bottom:10px">${upBtn('g sm')}<span class="small mute">Word, PDF, צילום או קובץ טקסט</span></div>${v.up?`<p class="small" style="font-weight:700;color:${v.upErr?'var(--stamp)':'var(--ok)'}">${esc(v.up)}</p>`:''}
+<div class="grid"><div><label for="l-t">שם ההסכם</label><input id="l-t" data-f="title" value="${esc(d.title)}"></div><div><label for="l-f">תיקייה</label><input id="l-f" data-f="f" list="fl" value="${esc(d.f)}" placeholder="למשל: שכירות, עבודה, לקוחות"><datalist id="fl">${folders.map(x=>`<option value="${esc(x)}">`).join('')}</datalist></div></div>
+<div style="margin-top:12px"><label for="l-r">תפקידי החותמים, מופרדים בפסיק</label><input id="l-r" data-f="roles" value="${esc(d.roles)}" placeholder="למשל: המשכיר, השוכר"></div>
+<div style="margin-top:12px"><label for="l-x">נוסח ההסכם</label><textarea id="l-x" data-f="text">${esc(d.text)}</textarea></div></div>
+<div class="err" id="err"></div><div class="row"><button class="btn" data-a="tsave">שמור בספרייה</button><button class="btn g" data-a="mylib">ביטול</button></div>`;return}
+if(v.name==='lib'){const cats=['הכל',...new Set(Object.values(TPL).map(t=>t.c).filter(Boolean))];const q=(v.q||'').trim();const c=v.c||'הכל';const hit=t=>!q||(t.n||'').includes(q)||t.t.includes(q)||t.x.includes(q);
+const ents=Object.entries(TPL).filter(([k,t])=>k!=='free'&&(c==='הכל'||t.c===c)&&hit(t));const mine=myT.map((t,i)=>[t,i]).filter(([t])=>c==='הכל'&&hit(t));
+const lc=(t,btns,tag)=>`<div class="card lc"><div class="small mute">${esc(tag)}</div><b>${esc(t.t)}</b><p class="small mute">${esc(prev(t.x))}…</p><div class="small mute">חותמים: ${t.r.filter(Boolean).map(esc).join(', ')||'לבחירתך'}</div><div class="row">${btns}</div></div>`;
+app.innerHTML=`<div class="top"><div><h1>ספריית הסכמים</h1><div class="mute">${Object.keys(TPL).length-1} הסכמים מובנים${myT.length?` ו-${myT.length} תבניות ששמרת`:''}. בחר הסכם, השלם את הפרטים ושלח לחתימה.</div></div><button class="btn g" data-a="${v.ret?'back':'home'}">חזרה</button></div>
+${LEGAL}<input id="q" placeholder="חיפוש, למשל: רכב, שכירות, חוב" value="${esc(v.q||'')}" style="margin-bottom:10px">
+<div class="tpls" style="margin-bottom:14px">${cats.map(x=>`<button class="tpl${x===c?' on':''}" data-a="cat" data-k="${esc(x)}">${esc(x)}</button>`).join('')}</div>
+${mine.length?`<h2>מהספרייה שלי</h2><div class="lib">${mine.map(([t,i])=>lc(t,`<button class="btn sm" data-a="usemy" data-i="${i}">השתמש</button><button class="btn r sm" data-a="deltpl" data-i="${i}">${v.cdel===i?'לחץ שוב למחיקה':'מחק'}</button>`,'שמרת')).join('')}</div><h2>הסכמים מובנים</h2>`:''}
+<div class="lib">${ents.map(([k,t])=>lc(t,`<button class="btn sm" data-a="use" data-k="${k}">השתמש בהסכם</button>`,t.c)).join('')||'<p class="mute">לא נמצאו הסכמים. נסה מילה אחרת, או התחל מטקסט חופשי.</p>'}</div>
+`;
+if(v.focus){const q=document.getElementById('q');q.focus();q.setSelectionRange(q.value.length,q.value.length);v.focus=false}return}
+if(v.name==='edit'){const d=v.d;
+app.innerHTML=`<div class="top"><div><h1>${v.id?'עריכת הסכם':'הסכם חדש'}</h1><div class="mute">בחר תבנית או העלה קובץ, השלם את הפרטים והוסף את החותמים.</div></div></div>${d.text.trim()?LEGAL:''}
+<div class="card"><label>תבנית</label><div class="tpls">${['free','loan','rent','free2','carsale','nda'].map(k=>`<button class="tpl" data-a="tpl" data-k="${k}">${esc(TPL[k].n)}</button>`).join('')}${myT.map((t,i)=>`<button class="tpl my" data-a="tpl" data-i="${i}">★ ${esc(t.t)}</button>`).join('')}<button class="tpl" data-a="lib" style="border-color:var(--blue);color:var(--blue);font-weight:700">כל ${Object.keys(TPL).length-1} ההסכמים ←</button></div><div class="row" style="margin-top:10px">${upBtn('g sm')}<span class="small mute">Word, PDF, צילום או קובץ טקסט</span></div>${v.up?`<p class="small" style="font-weight:700;color:${v.upErr?'var(--stamp)':'var(--ok)'}">${esc(v.up)}</p>`:''}<div></div>
+<div style="margin-top:12px"><label for="f-t">כותרת ההסכם</label><input id="f-t" data-f="title" value="${esc(d.title)}" placeholder="למשל: הסכם הלוואה"></div>
+<div style="margin-top:12px"><label for="f-x">נוסח ההסכם</label><textarea id="f-x" data-f="text" placeholder="כתוב כאן את תנאי ההסכם. בתבניות, השלם את הפרטים במקום הקווים ________.">${esc(d.text)}</textarea></div></div>
+<div class="card"><h2>מי חותם?</h2>${d.signers.map((s,i)=>`<div class="signer">${d.signers.length>1?`<button class="btn r sm x" data-a="rm" data-i="${i}" aria-label="הסר חותם">הסר</button>`:''}<div class="grid"><div><label>שם מלא</label><input data-f="signers.${i}.n" value="${esc(s.n)}" placeholder="שם החותם"></div><div><label>תפקיד בהסכם</label><input data-f="signers.${i}.r" value="${esc(s.r)}" placeholder="למשל: השוכר"></div><div><label>טלפון (לוואטסאפ/SMS)</label><input data-f="signers.${i}.p" value="${esc(s.p)}" inputmode="tel" dir="ltr" placeholder="050-0000000"></div><div><label>מייל</label><input data-f="signers.${i}.e" value="${esc(s.e)}" type="email" dir="ltr" placeholder="name@example.com"></div></div></div>`).join('')}
+<button class="btn g" data-a="add">+ הוסף חותם</button></div>
+<div class="card"><label class="chk" style="margin:0"><input type="checkbox" data-f="reqId" ${d.reqId?'checked':''}> לבקש מכל חותם לצרף צילום תעודת זהות (חובה לפני החתימה)</label></div>
+<div class="card"><h2>הפרטים שלך</h2><p class="mute small">לפרטים אלה יחזרו החתימות: כל חותם יקבל כפתור לשליחת החתימה אליך בוואטסאפ או במייל.</p><div class="grid"><div><label>השם שלך</label><input data-f="owner.n" value="${esc(d.owner.n)}"></div><div><label>הטלפון שלך</label><input data-f="owner.p" value="${esc(d.owner.p)}" inputmode="tel" dir="ltr"></div><div><label>המייל שלך</label><input data-f="owner.e" value="${esc(d.owner.e)}" type="email" dir="ltr"></div></div>
+<label class="chk" style="margin-top:14px"><input type="checkbox" data-f="meSign" data-rr="1" ${d.meSign?'checked':''}> גם אני צד להסכם וחותם עליו</label>
+${d.meSign?`<div class="grid"><div><label>התפקיד שלך בהסכם</label><input data-f="meRole" value="${esc(d.meRole||'')}" placeholder="למשל: המשכיר"></div></div>
+<div class="tabs" role="radiogroup" style="flex-wrap:wrap"><button class="tab" role="radio" aria-selected="${d.meOrder!=='first'}" data-a="meord" data-m="last">אני חותם אחרון, אחרי הצד השני</button><button class="tab" role="radio" aria-selected="${d.meOrder==='first'}" data-a="meord" data-m="first">אני חותם ראשון, לפני השליחה</button></div>`:''}</div>
+<div class="err" id="err"></div><div class="row"><button class="btn" data-a="save">שמור והמשך לשליחה</button><button class="btn g" data-a="save" data-later="1">שמור לחתימה בהמשך</button><button class="btn g" data-a="savetpl">שמור לספרייה שלי</button><button class="btn g" data-a="${v.id?'open':'home'}" data-id="${esc(v.id||'')}">ביטול</button></div>`;return}
+if(v.name==='detail'){const ag=get(v.id);if(!ag){view={name:'home'};return render()}const[st,c]=status(ag);const done=nSigned(ag)===ag.signers.length;
+app.innerHTML=`<div class="top"><div><span class="chip ${c}">${st}</span><h1 style="margin-top:8px">${esc(ag.title)}</h1></div><div class="row">${ag.recv?'':`<button class="btn" data-a="shopen">${done?'שלח עותק חתום':'שלח לחתימה'}</button>`}<button class="btn g" data-a="dl">⤓ הורד הסכם ${done?'חתום':''}</button>${nSigned(ag)?'':`<button class="btn g" data-a="edit">ערוך</button>`}<button class="btn g" data-a="dup">שכפל</button><button class="btn g" data-a="tolib">שמור לספרייה שלי</button><button class="btn r" data-a="del">${v.confirmDel?'לחץ שוב למחיקה':'מחק'}</button></div></div>
+${done&&!ag.recv?shareCard(ag,v):''}${ag.recv?`<div class="card"><p style="margin:0">ההסכם הזה התקבל חתום מ${esc(ag.owner?.n||'הצד השני')} ונשמר אצלך במכשיר.</p></div>`:`<div class="card"><h2>${done?'החותמים':'שליחה לחתימה'}</h2>${ag.signers.map((s,i)=>{const code=v.codes?.[i];const LK=code?linkOf(code):'';const msg=L(`שלום ${s.n}, ${ag.owner.n?ag.owner.n+' שלח/ה לך':'נשלח אליך'} את "${ag.title}" לחתימה. לפתיחה וחתימה: ${LK}`);
+const othersDone=ag.signers.every(x=>x.me||x.sig);const wait=s.me&&ag.meOrder==='last'&&!othersDone;
+return`<div class="sr"${s.me&&!s.sig&&!wait?' style="background:var(--wbg);margin-inline:-18px;padding-inline:18px"':''}><div><b>${esc(s.n)}</b>${s.me?' <span class="chip">אתה</span>':''} <span class="mute">${esc(s.r)}</span><div class="small mute">${s.sig?`נחתם ${esc(fmt(s.sig.at))}`:s.me?(wait?'תחתום אחרי שכל הצדדים יחתמו':'תורך לחתום'):s.sent?`נשלח ${esc(fmt(s.sent))}, ממתין לחתימה`:'עוד לא נשלח'}</div></div><span class="chip ${s.sig?'ok':s.sent||s.me?'w':''}">${s.sig?'נחתם':s.me?(wait?'ממתין לצד השני':'תורך'):s.sent?'נשלח':'לא נשלח'}</span><div class="row small">${safeImg(s.idimg)?`<img class="idth" src="${s.idimg}" alt="צילום תעודת זהות">`:`<span class="mute">${ag.reqId&&!s.sig?'החותם יצרף ת"ז בחתימה, או צרף בעצמך:':'תעודת זהות:'}</span>`}${idPick(i,!!safeImg(s.idimg))}${s.idimg?`<button class="btn r sm" data-a="rmsid" data-i="${i}">הסר</button>`:''}</div>
+${s.sig?'':s.me?`<div class="row">${wait?'<button class="btn sm" disabled style="opacity:.5">חתום עכשיו</button>':`<button class="btn" data-a="here" data-i="${i}">חתום עכשיו</button>`}</div>`:code?`<div class="row"><a class="btn wa sm" data-sent="${i}" target="_blank" rel="noopener" href="https://wa.me/${waNum(s.p)}?text=${encodeURIComponent(msg)}">וואטסאפ</a><a class="btn g sm" data-sent="${i}" target="_blank" rel="noopener" href="sms:${esc((s.p||'').replace(/[^\d+]/g,''))}?&body=${encodeURIComponent(msg)}">SMS</a><a class="btn g sm" data-sent="${i}" target="_blank" rel="noopener" href="mailto:${esc(s.e||'')}?subject=${encodeURIComponent(L('לחתימה: ')+ag.title)}&body=${encodeURIComponent(msg)}">מייל</a><button class="btn g sm" data-a="cp" data-i="${i}">העתק קישור</button><button class="btn g sm" data-a="here" data-i="${i}">חתום כאן במכשיר</button></div>`:'<div class="row mute small">מכין קישור…</div>'}</div>`}).join('')}
+<p class="note">החותם פותח את הקישור, חותם ושולח לך קישור חתימה חוזר. פתח את הקישור החוזר כאן, או הדבק אותו בתיבה שלמטה, והחתימה תצורף להסכם.</p>${done?'':LEGAL_S}
+<div class="row" style="margin-top:8px"><input id="paste" placeholder="הדבק כאן קישור חתימה חוזרת" style="flex:1 1 240px"><button class="btn g" data-a="paste">צרף חתימה</button></div></div>`}
+${docHtml(ag.title,ag.text,ag.created,ag.signers,ag.hash,true)}${idAnnex(ag.signers)}${evidence(ag)}`;return}
+if(v.name==='sign'){const r=v.req,d=v.d,me=r.s[r.i]||{};
+app.innerHTML=`<div class="top"><div><h1>${v.local?'חתימה במכשיר הזה':'הוזמנת לחתום'}</h1><div class="mute">${r.o?.n&&!v.local?esc(r.o.n)+' שלח/ה לך את ההסכם הזה. ':''}קרא את ההסכם במלואו, ולאחר מכן חתום בתחתית העמוד. ${v.ok?'<span style="color:var(--ok);font-weight:700">✓ הנוסח זהה למקור</span>':'<span style="color:var(--stamp);font-weight:700">הנוסח לא תואם לטביעת האצבע</span>'}</div></div>${v.local?`<button class="btn g" data-a="open" data-id="${esc(v.back)}">חזרה</button>`:''}</div>
+${docHtml(r.t,r.x,r.c,r.s.map((s,i)=>({...s,sig:null})),r.h,false)}
+<div class="card" id="signbox"><h2>החתימה של ${esc(me.n||'')} ${me.r?'('+esc(me.r)+')':''}</h2>
+<div class="grid"><div><label for="s-n">שם מלא</label><input id="s-n" data-f="n" value="${esc(d.n)}"></div><div><label for="s-i">תעודת זהות (לא חובה)</label><input id="s-i" data-f="idn" value="${esc(d.idn)}" inputmode="numeric" dir="ltr"></div></div>
+<div class="idcard"><b>צילום תעודת זהות ${r.q?'<span style="color:var(--stamp)">(חובה)</span>':'(לא חובה)'}</b><div class="small mute">הצילום יופיע בהסכם מתחת לחתימה שלך.${v.local?'':' הוא נשלח רק בתוך קישור החזרה, ולא נשמר בשום שרת.'}</div><div class="row" style="margin-top:8px">${d.idimg?`<img class="idth" src="${d.idimg}" alt="צילום תעודת זהות" style="height:90px">`:''}${idPick('sign',!!d.idimg).replace(/btn g sm/g,'btn')}${d.idimg?'<button class="btn r sm" data-a="rmid">הסר</button>':''}</div></div>
+<div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="${d.mode==='d'}" data-a="mode" data-m="d">ציור באצבע</button><button class="tab" role="tab" aria-selected="${d.mode==='t'}" data-a="mode" data-m="t">הקלדת שם</button></div>
+${d.mode==='d'?`<div class="padw"><canvas id="pad" aria-label="משטח חתימה"></canvas><div class="base"></div><div class="hint">חתום כאן</div></div><div class="row" style="margin-top:8px"><button class="btn g sm" data-a="clr">נקה</button><button class="btn g sm" data-a="undo">בטל קו אחרון</button></div>`:`<label for="s-t">הקלד את שמך כחתימה</label><input id="s-t" data-f="typed" value="${esc(d.typed)}"><div class="typed" id="tprev" style="margin-top:8px">${esc(d.typed||d.n)}</div>`}
+${LEGAL_S}<label class="chk"><input type="checkbox" data-f="agree" ${d.agree?'checked':''}> קראתי את ההסכם והבנתי אותו, ואני מסכים/ה לכל תנאיו. ידוע לי שחתימתי האלקטרונית מחייבת אותי כמו חתימה בכתב יד.</label>
+<div class="err" id="err"></div><button class="btn" data-a="sign" style="width:100%">חתום על ההסכם</button></div>`;
+if(d.mode==='d')padInit();return}
+if(v.name==='signed'){const o=v.req.o||{};const LK=linkOf(v.code);const msg=L(`חתמתי על "${v.req.t}". לצירוף החתימה להסכם: ${LK}`);
+app.innerHTML=`<div class="card ok-box"><svg viewBox="0 0 84 84" aria-hidden="true"><circle cx="42" cy="42" r="38" fill="none" stroke="#1d7448" stroke-width="4"/><path d="M26 43l11 11 22-24" fill="none" stroke="#1d7448" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><h1>החתימה נקלטה. נותר צעד אחד</h1><p class="mute">שלח את החתימה בחזרה ל${esc(o.n||'מי ששלח לך את ההסכם')} כדי שתצורף להסכם המקורי.</p>
+<div class="row" style="justify-content:center"><button class="btn" data-a="shret">אפשרויות שליחה</button><a class="btn wa" target="_blank" rel="noopener" href="https://wa.me/${waNum(o.p)}?text=${encodeURIComponent(msg)}">שלח בוואטסאפ</a>${o.e?`<a class="btn g" target="_blank" rel="noopener" href="mailto:${esc(o.e)}?subject=${encodeURIComponent(L('חתום: ')+v.req.t)}&body=${encodeURIComponent(msg)}">שלח במייל</a>`:''}<button class="btn g" data-a="cpret">העתק קישור</button><button class="btn g" data-a="dlmine">⤓ שמור עותק</button></div>
+${o.e?`<p class="note">אם כפתור המייל לא נפתח: ${esc(o.e)}</p>`:''}<input readonly value="${esc(LK)}" style="margin-top:12px;font-size:13px" dir="ltr" onfocus="this.select()"></div>
+${docHtml(v.req.t,v.req.x,v.req.c,v.req.s.map((s,i)=>({...s,sig:i===v.req.i?v.sig:null,idimg:i===v.req.i?v.sig.idimg:null})),v.req.h,false)}${idAnnex(v.req.s.map((s,i)=>({...s,idimg:i===v.req.i?v.sig.idimg:null})))}`;return}
+}
+
+/* ---------- signature pad ---------- */
+let padRO;
+function padInit(){const cv=document.getElementById('pad');const st=view.d;const ctx=cv.getContext('2d');let cur=null;
+const draw=()=>{ctx.setTransform(cv.width/600,0,0,cv.height/200,0,0);ctx.clearRect(0,0,600,200);ctx.lineWidth=5;ctx.lineCap=ctx.lineJoin='round';ctx.strokeStyle='#1b2a8f';for(const s of st.strokes){ctx.beginPath();ctx.moveTo(s[0],s[1]);if(s.length===2)ctx.lineTo(s[0]+.1,s[1]);for(let i=2;i<s.length;i+=2)ctx.lineTo(s[i],s[i+1]);ctx.stroke()}};
+const fit=()=>{const r=cv.getBoundingClientRect();if(!r.width)return;cv.width=Math.round(r.width*devicePixelRatio);cv.height=Math.round(r.height*devicePixelRatio);draw()};
+padRO?.disconnect();padRO=new ResizeObserver(fit);padRO.observe(cv);
+const pt=e=>{const r=cv.getBoundingClientRect();return[Math.round((e.clientX-r.left)/r.width*600),Math.round((e.clientY-r.top)/r.height*200)]};
+cv.addEventListener('pointerdown',e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch{}cur=pt(e);st.strokes.push(cur);draw()});
+cv.addEventListener('pointermove',e=>{if(!cur)return;const[x,y]=pt(e),n=cur.length;if(Math.hypot(x-cur[n-2],y-cur[n-1])<3)return;cur.push(x,y);draw()});
+const end=()=>{cur=null};cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);view.redraw=draw}
+
+/* ---------- actions ---------- */
+const newDraft=()=>({title:'',text:'',owner:(()=>{try{return JSON.parse(localStorage.getItem(LS+'-me')||'null')}catch{}})()||{n:'',p:'',e:''},signers:[{n:'',r:'',p:'',e:''},{n:'',r:'',p:'',e:''}]});
+
+const viewPayload=(ag,ids)=>({id:ag.id,t:ag.title,x:ag.text,h:ag.hash,c:ag.created,o:{n:ag.owner?.n||''},s:ag.signers.map(s=>({n:s.n,r:s.r,sig:s.sig,...(ids&&safeImg(s.idimg)?{idimg:s.idimg}:{})}))});
+function shareCard(ag,v){const code=v.vcode;const LK=code?linkOf(code):'';const long=LK.length>60000;const ppl=ag.signers.filter(s=>!s.me);
+return`<div class="card" style="border:2px solid var(--ok)"><h2>שליחת ההסכם החתום</h2><p class="small mute" style="margin-top:0">כל הצדדים חתמו. שלח לכל צד עותק של ההסכם החתום, כקישור לצפייה או כקובץ מצורף.</p>
+${ag.signers.some(s=>safeImg(s.idimg))?`<label class="chk" style="margin:0 0 10px"><input type="checkbox" data-a="vids" ${v.noIds?'':'checked'}> לכלול את צילומי תעודות הזהות</label>`:''}
+${!code?'<p class="mute small">מכין קישור…</p>':long?'<p class="small" style="color:var(--stamp);font-weight:700">צילומי תעודות הזהות הופכים את הקישור לארוך מדי. בטל את הכללת הצילומים, או הורד את הקובץ ושלח אותו כקובץ מצורף.</p>':ppl.map(s=>{const msg=L(`שלום ${s.n}, מצורף ההסכם "${ag.title}" חתום על ידי כל הצדדים: ${LK}`);return`<div class="sr"><div><b>${esc(s.n)}</b> <span class="mute">${esc(s.r)}</span>${s.got?`<div class="small mute">נשלח ${esc(fmt(s.got))}</div>`:''}</div><span class="chip ${s.got?'ok':''}">${s.got?'נשלח עותק':'לא נשלח עותק'}</span><div class="row"><a class="btn wa sm" data-got="${ag.signers.indexOf(s)}" target="_blank" rel="noopener" href="https://wa.me/${waNum(s.p)}?text=${encodeURIComponent(msg)}">וואטסאפ</a><a class="btn g sm" data-got="${ag.signers.indexOf(s)}" target="_blank" rel="noopener" href="sms:${esc((s.p||'').replace(/[^\d+]/g,''))}?&body=${encodeURIComponent(msg)}">SMS</a><a class="btn g sm" data-got="${ag.signers.indexOf(s)}" target="_blank" rel="noopener" href="mailto:${esc(s.e||'')}?subject=${encodeURIComponent(L('הסכם חתום: ')+ag.title)}&body=${encodeURIComponent(msg)}">מייל</a></div></div>`}).join('')}
+<div class="row" style="margin-top:10px">${code&&!long?'<button class="btn g sm" data-a="cpv">העתק קישור להסכם החתום</button>':''}<button class="btn sm" data-a="dl">⤓ הורד קובץ לשליחה</button></div></div>`}
+async function openView(o){const ok=(await sha(o.t+'\n'+o.x))===o.h;view={name:'view',doc:o,ok};render();scrollTo(0,0)}
+
+const sheetEl=()=>document.getElementById('sheet');
+function openSheet(html){const el=sheetEl();document.getElementById('sh-c').innerHTML=html;trDom(el);el.hidden=false;setTimeout(()=>el.querySelector('.sh-btns a,.sh-x')?.focus(),50)}
+function closeSheet(){sheetEl().hidden=true}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!sheetEl().hidden)closeSheet()});
+const tri=(attr,i,p,e,subj,msg)=>`<div class="sh-btns"><a class="btn wa" ${attr}="${i}" target="_blank" rel="noopener" href="https://wa.me/${waNum(p)}?text=${encodeURIComponent(msg)}">וואטסאפ</a><a class="btn ml" ${attr}="${i}" target="_blank" rel="noopener" href="mailto:${esc(e||'')}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(msg)}">מייל</a><a class="btn sms" ${attr}="${i}" target="_blank" rel="noopener" href="sms:${esc((p||'').replace(/[^\d+]/g,''))}?&body=${encodeURIComponent(msg)}">הודעה</a></div>`;
+function sheetSend(ag,codes){const ppl=ag.signers.map((s,i)=>[s,i]).filter(([s])=>!s.me&&!s.sig);if(!ppl.length)return;
+openSheet(`<h2 id="sh-t">שליחה לחתימה</h2><p class="mute small" style="margin-top:0">ההסכם "${esc(ag.title)}" מוכן. בחר איך לשלוח אותו לכל צד.</p>${ppl.map(([s,i])=>{const msg=L(`שלום ${s.n}, ${ag.owner.n?ag.owner.n+' שלח/ה לך':'נשלח אליך'} את "${ag.title}" לחתימה. לפתיחה וחתימה: ${linkOf(codes[i])}`);return`<div class="sh-p"><b>${esc(s.n)}</b> <span class="mute">${esc(s.r)}</span>${s.p||s.e?`<div class="small mute" dir="ltr" style="text-align:end">${esc([s.p,s.e].filter(Boolean).join(' · '))}</div>`:''}${tri('data-sent',i,s.p,s.e,L('לחתימה: ')+ag.title,msg)}<button class="btn g sm" data-a="cp" data-i="${i}" style="margin-top:8px">העתק קישור</button></div>`}).join('')}${LEGAL_S}`)}
+function sheetDone(ag,vcode){const ppl=ag.signers.map((s,i)=>[s,i]).filter(([s])=>!s.me);const LK=vcode?linkOf(vcode):'';const long=LK.length>60000;
+openSheet(`<h2 id="sh-t">ההסכם חתום ✓</h2><p class="mute small" style="margin-top:0">כל הצדדים חתמו על "${esc(ag.title)}". שלח לכל צד עותק חתום.</p>${long?'<p class="small" style="color:var(--stamp);font-weight:700">צילומי תעודות הזהות הופכים את הקישור לארוך מדי. הורד את הקובץ ושלח אותו כקובץ מצורף, או בטל את הכללת הצילומים בעמוד ההסכם.</p>':ppl.map(([s,i])=>{const msg=L(`שלום ${s.n}, מצורף ההסכם "${ag.title}" חתום על ידי כל הצדדים: ${LK}`);return`<div class="sh-p"><b>${esc(s.n)}</b> <span class="mute">${esc(s.r)}</span>${tri('data-got',i,s.p,s.e,L('הסכם חתום: ')+ag.title,msg)}</div>`}).join('')}<div class="row" style="margin-top:10px">${long?'':'<button class="btn g sm" data-a="cpv">העתק קישור</button>'}<button class="btn sm" data-a="dl">⤓ הורד קובץ</button></div>`)}
+function sheetReturn(v){const o=v.req.o||{};const msg=L(`חתמתי על "${v.req.t}". לצירוף החתימה להסכם: ${linkOf(v.code)}`);
+openSheet(`<h2 id="sh-t">שלח את החתימה בחזרה</h2><p class="mute small" style="margin-top:0">החתימה שלך נקלטה. שלח אותה ל${esc(o.n||'מי ששלח לך את ההסכם')} כדי שתצורף להסכם.</p><div class="sh-p">${tri('data-r',0,o.p,o.e,L('חתום: ')+v.req.t,msg)}<button class="btn g sm" data-a="cpret" style="margin-top:8px">העתק קישור</button></div>`)}
+async function openDetail(id,extra={}){view={name:'detail',id,...extra};render();const ag=get(id);if(!ag)return;const codes=await Promise.all(ag.signers.map((s,i)=>pack(reqFor(ag,i)).then(c=>'s'+c)));let vcode=null;if(nSigned(ag)===ag.signers.length&&!ag.recv)vcode='v'+await pack(viewPayload(ag,!view.noIds));if(view.name==='detail'&&view.id===id){view.codes=codes;view.vcode=vcode;render();if(extra.sheet==='send')sheetSend(ag,codes);else if(extra.sheet==='done'&&vcode)sheetDone(ag,vcode)}}
+async function openSign(req,local,back){const ok=(await sha(req.t+'\n'+req.x))===req.h;const me=req.s[req.i]||{};view={name:'sign',req,local,back,ok,d:{n:me.n||'',idn:'',typed:'',mode:'d',agree:false,strokes:[],idimg:local?safeImg(get(back)?.signers[req.i]?.idimg)||null:null}};render();scrollTo(0,0)}
+async function applyReply(r,retry){const ag0=get(r.id);
+if(!ag0){if(!retry&&!db){setTimeout(()=>applyReply(r,true),3000);return}toast('ההסכם שאליו שייכת החתימה לא נמצא במכשיר הזה');view={name:'home'};render();return}
+const ag=structuredClone(ag0);if(ag.hash!==r.h){toast('נוסח ההסכם שונה אחרי השליחה, ולכן החתימה לא צורפה. שלח לחותם קישור חדש.');return openDetail(ag.id)}
+const s=ag.signers[r.i];if(!s){toast('החותם לא נמצא בהסכם');return}
+if(r.sig.idimg){const im=safeImg(r.sig.idimg);if(im)s.idimg=im;delete r.sig.idimg}s.sig=r.sig;await put(ag);toast(ag.meOrder==='last'&&ag.signers.every(x=>x.me||x.sig)&&ag.signers.some(x=>x.me&&!x.sig)?`החתימה של ${r.sig.name} צורפה. עכשיו תורך לחתום`:`החתימה של ${r.sig.name} צורפה להסכם`);history.replaceState(null,'',location.pathname+location.search);openDetail(ag.id,{sheet:ag.signers.every(x=>x.sig)?'done':null})}
+async function openCode(code){try{const o=await unpack(code.slice(1));if(code[0]==='s')return openSign(o,false);if(code[0]==='v')return openView(o);return applyReply(o)}catch{toast('הקישור פגום או נחתך. בקש מהשולח לשלוח אותו שוב.');view={name:'home'};render()}}
+const findCode=t=>{t=(t||'').trim();const m=t.match(/#([srv][0-9a-v]{16,})/)||t.match(/^([srv][0-9a-v]{16,})$/);return m?.[1]};
+function exportHtml(t,body){return`<!DOCTYPE html><html lang="${LANG}" dir="${document.documentElement.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(t)}</title><link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;700;800&family=Frank+Ruhl+Libre:wght@400;700&family=Amatic+SC:wght@700&display=swap" rel="stylesheet"><style>body{margin:0;background:#efeae0;font:16px/1.55 Heebo,sans-serif;color:#16193a}main{max-width:820px;margin:auto;padding:20px}${[...(document.querySelector('style')?.sheet?.cssRules||[])].filter(r=>/^\.(paper|sigs|sb|tsig|stamp|fp|small|ids|idin)|^table|^td/.test(r.selectorText||'')).map(r=>r.cssText).join('')}.pb{display:block;margin:0 auto 16px;font:700 16px Heebo;padding:10px 20px;border-radius:10px;border:0;background:#2340b0;color:#fff}@media print{body{background:#fff}.pb{display:none}.paper{box-shadow:none}.paper+.paper{break-before:page}}</style></head><body><main><button class="pb" onclick="print()">${L('הדפס / שמור כ-PDF')}</button>${body}<p style="font-size:12px;color:#6a6c80;text-align:center">${L('הופק באפליקציית MisterSign. הנוסח באפליקציה הוא לדוגמה בלבד ואינו ייעוץ משפטי.')} mistersign.app</p></main></body></html>`}
+async function save(name,html){try{await dl.save({filename:name.replace(/[\\/:*?"<>|]/g,'').slice(0,80)+'.html',data:html});toast('נשמר. פתח את הקובץ ולחץ "הדפס" כדי לשמור PDF')}catch(e){if(e?.code!=='declined')toast('לא הצלחתי לשמור את הקובץ')}}
+
+const onField=e=>{const el=e.target.closest('[data-f]');if(!el||!view.d)return;const path=el.dataset.f.split('.');let o=view.d;while(path.length>1)o=o[path.shift()];o[path[0]]=el.type==='checkbox'?el.checked:el.value;
+if(el.dataset.rr&&e.type==='change')render();if(view.name==='sign'&&(path[0]==='typed'||path[0]==='n')){const p=document.getElementById('tprev');if(p)p.textContent=view.d.typed||view.d.n}};document.addEventListener('input',onField);
+document.addEventListener('input',e=>{if(e.target.id==='q'&&(view.name==='lib'||view.name==='mylib')){view.q=e.target.value;view.focus=true;render()}});
+document.addEventListener('change',async e=>{const el=e.target.closest('input[type=file][data-restore]');if(!el||!el.files[0])return;try{const o=JSON.parse(await el.files[0].text());if(!['hatum','mistersign'].includes(o.app)||!Array.isArray(o.list))throw 0;
+const ids=new Set(list.map(a=>a.id));let n=0;for(const a of o.list)if(a&&a.id&&Array.isArray(a.signers)&&!ids.has(a.id)){list.push(a);n++}const tids=new Set(myT.map(t=>t.id));let m=0;for(const t of o.tpls||[])if(t&&t.t&&t.x&&!(t.id&&tids.has(t.id))){myT.push(t);m++}
+await persist();toast(`שוחזרו ${n} הסכמים ו-${m} נוסחים לספרייה`);if(view.name==='home')render()}catch{toast('הקובץ אינו גיבוי תקין של MisterSign')}el.value=''});
+document.addEventListener('change',e=>{const el=e.target.closest('input[type=file][data-up]');if(el&&el.files[0]){upload(el.files[0],el.dataset.up);el.value=''}});
+document.addEventListener('change',async e=>{const el=e.target.closest('input[type=file][data-idf]');if(!el||!el.files[0])return;const f=el.files[0],k=el.dataset.idf;toast('מעבד את התמונה…');
+try{if(k==='sign'&&view.name==='sign'){const v=view;v.d.idimg=await shrink(f,v.local?900:560,v.local?.62:.5,!v.local);render();toast('הצילום צורף')}
+else if(view.name==='detail'){const ag=structuredClone(get(view.id));ag.signers[+k].idimg=await shrink(f,900,.62,false);await put(ag);render();toast('צילום תעודת הזהות צורף')}}catch{toast('לא הצלחתי לקרוא את התמונה')}el.value=''});document.addEventListener('change',onField);
+document.addEventListener('click',async e=>{
+const shb=e.target.closest('.sh-btns a');if(shb)shb.closest('.sh-p')?.classList.add('sh-done');
+const got=e.target.closest('[data-got]');if(got&&view.name==='detail'){const ag=structuredClone(get(view.id));const s=ag.signers[+got.dataset.got];if(!s.got){s.got=Date.now();put(ag).then(()=>{if(view.name==='detail')render()})}return}
+const sent=e.target.closest('[data-sent]');if(sent&&view.name==='detail'){const ag=structuredClone(get(view.id));const s=ag.signers[+sent.dataset.sent];if(!s.sent){s.sent=Date.now();put(ag).then(()=>{if(view.name==='detail')render()})}return}
+const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,v=view;
+if(['home','mylib','lib','open','new'].includes(a)&&!b.closest('#sheet'))closeSheet();
+if(a==='home'){history.replaceState(null,'',location.pathname+location.search);view={name:'home'};render()}
+else if(a==='new'){view={name:'edit',d:newDraft()};render()}
+else if(a==='open')openDetail(b.dataset.id);
+else if(a==='paste'){const c=findCode(document.getElementById('paste').value);if(!c){toast('זה לא נראה כמו קישור של MisterSign. בדוק שהעתקת את כל הקישור');return}openCode(c)}
+else if(a==='tpl'){const key=b.dataset.k||'my'+b.dataset.i;const t=b.dataset.k?TPL[b.dataset.k]:myT[+b.dataset.i];if(!t)return;if(v.d.text.trim()&&v.pend!==key){v.pend=key;toast('לחץ שוב כדי להחליף את הנוסח הקיים');return}v.pend=null;applyTpl(v.d,t);render()}
+else if(a==='lib'){view={name:'lib',ret:v.name==='edit'?{id:v.id,d:v.d}:null};render();scrollTo(0,0)}
+else if(a==='back'){view={name:'edit',...v.ret};render()}
+else if(a==='cat'){v.c=b.dataset.k;render()}
+else if(a==='filt'){v.f=b.dataset.k;render()}
+else if(a==='use'||a==='usemy'){const t=a==='use'?TPL[b.dataset.k]:myT[+b.dataset.i];const r=v.ret||{d:newDraft()};applyTpl(r.d,t);view={name:'edit',id:r.id,d:r.d};render();scrollTo(0,0)}
+else if(a==='deltpl'){const i=+b.dataset.i;if(v.cdel!==i){v.cdel=i;render();return}myT.splice(i,1);v.cdel=null;await saveTpls();render();toast('התבנית נמחקה')}
+else if(a==='savetpl'){const d=v.d,err=document.getElementById('err');if(!d.title.trim()||!d.text.trim())return err.textContent=L('כדי לשמור תבנית צריך כותרת ונוסח');myT.unshift({id:uid0(),t:d.title.trim(),x:d.text.trim(),r:d.signers.map(s=>s.r.trim()),f:'',at:Date.now()});await saveTpls();err.textContent=L('');toast('נשמר ב"הספרייה שלי"')}
+else if(a==='tolib'){const ag=get(v.id);myT.unshift({id:uid0(),t:ag.title,x:ag.text,r:ag.signers.map(s=>s.r),f:'',at:Date.now()});await saveTpls();toast('נשמר ב"הספרייה שלי"')}
+else if(a==='backup'){try{await dl.save({filename:'mistersign-backup-'+new Date().toLocaleDateString('en-CA')+'.json',data:JSON.stringify({app:'mistersign',v:1,at:Date.now(),list,tpls:myT})});toast('הגיבוי נשמר. שמור את הקובץ במקום בטוח')}catch(e){if(e?.code!=='declined')toast('לא הצלחתי לשמור את הגיבוי')}}
+else if(a==='mylib'){view={name:'mylib'};render();scrollTo(0,0)}
+else if(a==='mfold'){v.f=b.dataset.k;render()}
+else if(a==='tnew'){view={name:'tedit',d:newT()};render();scrollTo(0,0)}
+else if(a==='tedit'){const i=+b.dataset.i,t=myT[i];view={name:'tedit',i,d:{title:t.t,text:t.x,f:t.f||'',roles:(t.r||[]).filter(Boolean).join(', ')}};render();scrollTo(0,0)}
+else if(a==='tsave'){const d=v.d,err=document.getElementById('err');if(!d.title.trim())return err.textContent=L('חסר שם להסכם');if(!d.text.trim())return err.textContent=L('חסר נוסח');
+const it={id:(v.i!=null&&myT[v.i]?.id)||uid0(),t:d.title.trim(),x:d.text.trim(),f:d.f.trim(),r:d.roles.split(/[,،]/).map(x=>x.trim()).filter(Boolean),at:Date.now()};if(!it.r.length)it.r=['',''];
+if(v.i!=null&&myT[v.i])myT[v.i]=it;else myT.unshift(it);await saveTpls();view={name:'mylib',f:it.f||'הכל'};render();scrollTo(0,0);toast('נשמר בספרייה שלי')}
+else if(a==='dup'){const ag=get(v.id);const me=ag.signers.find(s=>s.me);view={name:'edit',d:structuredClone({reqId:!!ag.reqId,title:ag.title+L(' (עותק)'),text:ag.text,owner:ag.owner,meSign:!!me,meRole:me?.r||'',meOrder:ag.meOrder||'last',signers:ag.signers.filter(s=>!s.me).map(({n,r,p,e})=>({n,r,p,e}))})};render();scrollTo(0,0)}
+else if(a==='rmid'){v.d.idimg=null;render()}
+else if(a==='rmsid'){const ag=structuredClone(get(v.id));delete ag.signers[+b.dataset.i].idimg;await put(ag);render()}
+else if(a==='add'){v.d.signers.push({n:'',r:'',p:'',e:''});render()}
+else if(a==='rm'){v.d.signers.splice(+b.dataset.i,1);render()}
+else if(a==='save'){if(!v.id&&!(await canCreate()))return openPaywall();const d=v.d,err=document.getElementById('err');d.signers=d.signers.filter(s=>s.n.trim()||s.p.trim()||s.e.trim());if(!d.signers.length)d.signers.push({n:'',r:'',p:'',e:''});
+if(!d.title.trim())return err.textContent=L('חסרה כותרת להסכם');if(!d.text.trim())return err.textContent=L('חסר נוסח להסכם');if(d.signers.some(s=>!s.n.trim()))return err.textContent=L('לכל חותם צריך שם');if(d.meSign&&!d.owner.n.trim())return err.textContent=L('כדי לחתום בעצמך, מלא את השם שלך');
+try{localStorage.setItem(LS+'-me',JSON.stringify(d.owner))}catch{}
+const old=v.id&&get(v.id);const ag={id:v.id||uid0(),created:old?.created||Date.now(),title:d.title.trim(),text:d.text.trim(),owner:d.owner,reqId:!!d.reqId,meOrder:d.meSign?(d.meOrder||'last'):null,signers:d.signers.map(s=>({n:s.n.trim(),r:s.r.trim(),p:s.p.trim(),e:s.e.trim(),sent:null,sig:null,...(s.idimg?{idimg:s.idimg}:{})}))};
+if(d.meSign){const me={n:d.owner.n.trim(),r:(d.meRole||'').trim(),p:d.owner.p,e:d.owner.e,sent:null,sig:null,me:true,...(d.meImg?{idimg:d.meImg}:{})};if(ag.meOrder==='first')ag.signers.unshift(me);else ag.signers.push(me)}ag.hash=await sha(ag.title+'\n'+ag.text);
+if(!v.id)markUsed(ag.id);await put(ag);if(b.dataset.later){view={name:'home',f:'draft'};render();scrollTo(0,0);toast('נשמר לחתימה בהמשך. תמצא אותו ברשימה "לחתימה בהמשך"')}else openDetail(ag.id,{sheet:ag.meOrder==='first'?null:'send'})}
+else if(a==='edit'){const ag=get(v.id);const me=ag.signers.find(s=>s.me);view={name:'edit',id:ag.id,d:structuredClone({reqId:!!ag.reqId,title:ag.title,text:ag.text,owner:ag.owner,meSign:!!me,meRole:me?.r||'',meOrder:ag.meOrder||'last',meImg:me?.idimg,signers:ag.signers.filter(s=>!s.me).map(({n,r,p,e,idimg})=>({n,r,p,e,idimg}))})};render()}
+else if(a==='del'){if(!v.confirmDel){v.confirmDel=true;render();return}await del(v.id);view={name:'home'};render();toast('ההסכם נמחק')}
+else if(a==='cp')copy(linkOf(v.codes[+b.dataset.i]));
+else if(a==='here'){const ag=get(v.id);openSign(reqFor(ag,+b.dataset.i),true,ag.id)}
+else if(a==='dl'){const ag=get(v.id);save(ag.title+(nSigned(ag)===ag.signers.length?L(' - חתום'):''),exportHtml(ag.title,docHtml(ag.title,ag.text,ag.created,ag.signers,ag.hash,true)+idAnnex(ag.signers)+evidence(ag)))}
+else if(a==='vids'){v.noIds=!b.checked;openDetail(v.id,{noIds:v.noIds});return}
+else if(a==='cpv')copy(linkOf(v.vcode));
+else if(a==='vdl'){const o=v.doc;const s=o.s.map(x=>({n:x.n,r:x.r,sig:x.sig,idimg:safeImg(x.idimg)}));save(o.t+L(' - חתום'),exportHtml(o.t,docHtml(o.t,o.x,o.c,s,o.h,true)+evidence({hash:o.h,signers:s})))}
+else if(a==='vsave'){const o=v.doc;if(!get(o.id)){await put({id:o.id,recv:true,created:o.c||Date.now(),title:o.t,text:o.x,hash:o.h,owner:o.o||{},signers:o.s.map(x=>({n:x.n,r:x.r,sig:x.sig,...(safeImg(x.idimg)?{idimg:x.idimg}:{})}))})}toast('נשמר בהסכמים שלך, במכשיר הזה');render()}
+else if(a==='shclose')closeSheet();
+else if(a==='plan'){payPlan=b.dataset.k;for(const x of document.querySelectorAll('.pw-plan'))x.setAttribute('aria-pressed',x.dataset.k===payPlan)}
+else if(a==='buy')buy(payPlan);
+else if(a==='restore')restore();
+else if(a==='paywall')openPaywall();
+else if(a==='shret')sheetReturn(v);
+else if(a==='shopen'){const ag=get(v.id);if(nSigned(ag)===ag.signers.length){if(v.vcode)sheetDone(ag,v.vcode)}else if(v.codes){if(ag.signers.some(s=>!s.me&&!s.sig))sheetSend(ag,v.codes);else toast('כל הצדדים האחרים חתמו. עכשיו תורך לחתום')}}
+else if(a==='meord'){v.d.meOrder=b.dataset.m;render()}
+else if(a==='mode'){v.d.mode=b.dataset.m;render()}
+else if(a==='clr'){v.d.strokes.length=0;v.redraw?.()}
+else if(a==='undo'){v.d.strokes.pop();v.redraw?.()}
+else if(a==='sign'){const d=v.d,err=document.getElementById('err');
+if(!d.n.trim())return err.textContent=L('כתוב את שמך המלא');if(d.mode==='d'&&!d.strokes.length)return err.textContent=L('צייר את החתימה שלך במשטח');if(d.mode==='t'&&!(d.typed||d.n).trim())return err.textContent=L('הקלד את שמך כחתימה');if(v.req.q&&!d.idimg)return err.textContent=L('יש לצרף צילום תעודת זהות');if(!d.agree)return err.textContent=L('יש לאשר שקראת את ההסכם');if(!v.ok)return err.textContent=L('אי אפשר לחתום: הנוסח לא תואם למקור');
+const sig={k:d.mode,d:d.mode==='d'?d.strokes:(d.typed||d.n).trim(),name:d.n.trim(),idn:d.idn.trim(),at:new Date().toISOString(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone||'',dev:device(),via:v.local?'here':'link',idimg:d.idimg||undefined};
+if(v.local){const ag=structuredClone(get(v.back));const sg=ag.signers[v.req.i];if(sig.idimg){sg.idimg=sig.idimg;delete sig.idimg}sg.sig=sig;await put(ag);toast('החתימה נוספה להסכם');openDetail(ag.id,{sheet:ag.signers.every(x=>x.sig)?'done':'send'});scrollTo(0,0);return}
+const code='r'+await pack({id:v.req.id,i:v.req.i,h:v.req.h,sig});view={name:'signed',req:v.req,sig,code};render();scrollTo(0,0);sheetReturn(view)}
+else if(a==='cpret')copy(linkOf(v.code));
+else if(a==='dlmine'){const s=v.req.s.map((x,i)=>({...x,sig:i===v.req.i?v.sig:null,idimg:i===v.req.i?v.sig.idimg:null}));save(v.req.t+L(' - עותק חתום שלי'),exportHtml(v.req.t,docHtml(v.req.t,v.req.x,v.req.c,s,v.req.h,false)+idAnnex(s)+evidence({hash:v.req.h,signers:s})))}
+});
+addEventListener('hashchange',route);
+document.addEventListener('change',async e=>{if(e.target.id==='lang'){await setLang(e.target.value,true);closeSheet();render()}});
+function route(){const h=location.hash.slice(1);if(/^[srv][0-9a-v]{16,}$/.test(h))openCode(h);else if(!['edit','sign','signed','view'].includes(view.name)){view={name:'home'};render()}}
+setLang(pickLang()).then(loadStore).then(async()=>{let ch=0;for(const a of list){if(!a.recv&&!a.signers.some(s=>s.sent||s.sig)&&(badHeb(a.text)||badHeb(a.title))){a.text=fixHeb(a.text);a.title=fixHeb(a.title);a.hash=await sha(a.title+'\n'+a.text);ch++}}
+for(const t of myT)if(badHeb(t.x)||badHeb(t.t)){t.x=fixHeb(t.x);t.t=fixHeb(t.t);ch++}if(ch)await persist();route()});
+
+/* ---------- capabilities ---------- */
+/* ---------- MisterSign Pro: the first agreement is free, then a subscription ---------- */
+/* Fill in the RevenueCat public API keys and store links before building (see docs/LAUNCH.md). */
+const PAY={rcIos:'',rcAndroid:'',entitlement:'pro',monthly:'$5.99',yearly:'$49.99',appStore:'https://apps.apple.com/app/mistersign',play:'https://play.google.com/store/apps/details?id=app.mistersign'};
+const FREE=1;let pro=false,payPlan='yearly';const pkgs={};
+try{pro=localStorage.getItem('ms-pro')==='1'}catch{}
+const used=()=>{try{return JSON.parse(localStorage.getItem('ms-used')||'[]')}catch{return[]}};
+const markUsed=id=>{try{const u=used();if(!u.includes(id)){u.push(id);localStorage.setItem('ms-used',JSON.stringify(u))}}catch{}};
+async function canCreate(){return pro||used().length<FREE}
+const RC=()=>CAP?.Plugins?.Purchases;
+const setPro=ci=>{pro=!!ci?.entitlements?.active?.[PAY.entitlement];try{localStorage.setItem('ms-pro',pro?'1':'')}catch{}};
+async function iapInit(){const P=RC();if(!isNative||!P)return;const key=CAP.getPlatform()==='ios'?PAY.rcIos:PAY.rcAndroid;if(!key)return;
+try{await P.configure({apiKey:key});const r=await P.getCustomerInfo();setPro(r?.customerInfo||r);
+const o=await P.getOfferings();const cur=o?.current||o?.offerings?.current;for(const p of cur?.availablePackages||[]){if(p.packageType==='MONTHLY')pkgs.monthly=p;if(p.packageType==='ANNUAL')pkgs.yearly=p}}catch(e){console.warn('iap',e)}}
+const priceOf=k=>pkgs[k]?.product?.priceString||PAY[k];
+async function buy(k){const P=RC();if(!isNative||!P)return;if(!pkgs[k]){await iapInit();if(!pkgs[k])return toast('הרכישה עדיין לא זמינה. נסה שוב בעוד רגע.')}
+try{const r=await P.purchasePackage({aPackage:pkgs[k]});setPro(r?.customerInfo);if(pro){closeSheet();toast('תודה! המנוי שלך פעיל.')}}catch(e){if(!(e?.userCancelled||e?.code==='1'||/cancel/i.test(e?.message||'')))toast('הרכישה לא הושלמה')}}
+async function restore(){const P=RC();if(!isNative||!P)return;try{const r=await P.restorePurchases();setPro(r?.customerInfo||r);toast(pro?'המנוי שוחזר':'לא נמצא מנוי פעיל בחשבון הזה');if(pro)closeSheet()}catch{toast('לא הצלחתי לשחזר רכישות')}}
+function openPaywall(){const plan=(k,name,per,save)=>`<button class="pw-plan" data-a="plan" data-k="${k}" aria-pressed="${payPlan===k}"><b>${name}</b><span class="pr"><span data-nt>${esc(priceOf(k))}</span> ${per}</span>${save?`<span class="sv">${save}</span>`:''}</button>`;
+openSheet(`<h2 id="sh-t">ההסכם הראשון היה עלינו</h2><p class="mute small" style="margin-top:0">כדי ליצור הסכמים נוספים ולשלוח אותם לחתימה, הצטרף ל-MisterSign Pro.</p>
+<ul class="pw-list small"><li>הסכמים ללא הגבלה</li><li>כל ההסכמים המובנים, בכל השפות</li><li>שליחה לחתימה בוואטסאפ, ב-SMS ובמייל</li><li>הכול נשמר רק במכשיר שלך</li></ul>
+${isNative?`<div class="pw-plans">${plan('yearly','שנתי','לשנה','חיסכון של 30%')}${plan('monthly','חודשי','לחודש','')}</div><button class="btn" data-a="buy" style="width:100%">המשך לתשלום</button><div class="row" style="justify-content:center;margin-top:8px"><button class="btn g sm" data-a="restore">שחזור רכישות</button></div>
+<p class="pw-fine">המנוי מתחדש אוטומטית עד לביטול. אפשר לבטל בכל עת בהגדרות החשבון ב-App Store או ב-Google Play, לפחות 24 שעות לפני סוף התקופה. <a href="https://mistersign.app/terms.html" target="_blank" rel="noopener">תנאי שימוש</a> · <a href="https://mistersign.app/privacy.html" target="_blank" rel="noopener">מדיניות פרטיות</a></p>`
+:`<p class="small" style="margin-top:14px">המנוי זמין באפליקציה. הורד את MisterSign לאייפון או לאנדרואיד: <span data-nt>${esc(PAY.monthly)}</span> לחודש או <span data-nt>${esc(PAY.yearly)}</span> לשנה.</p><div class="row"><a class="btn" href="${PAY.appStore}" target="_blank" rel="noopener">App Store</a><a class="btn g" href="${PAY.play}" target="_blank" rel="noopener">Google Play</a></div><p class="pw-fine">חתימה על הסכם שקיבלת היא תמיד בחינם.</p>`}`)}
+/* ---------- app shell: deep links, offline ---------- */
+if(isNative){iapInit();CAP.Plugins?.App?.addListener?.('appUrlOpen',({url})=>{const h=String(url||'').split('#')[1];if(h){if(location.hash==='#'+h)route();else location.hash=h}})}
+else if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+
+}
+</script>
+</body>
+</html>
