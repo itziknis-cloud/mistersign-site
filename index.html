@@ -629,31 +629,23 @@ for(const t of myT)if(badHeb(t.x)||badHeb(t.t)){t.x=fixHeb(t.x);t.t=fixHeb(t.t);
 
 /* ---------- capabilities ---------- */
 /* ---------- MisterSign Pro: the first agreement is free, then a subscription ---------- */
-/* iPhone: StoreKit 2 through the app's own Store plugin (ios/App/App/StorePlugin.swift), no third-party service.
-   Android: RevenueCat (fill in rcAndroid before publishing on Google Play). */
-const PAY={rcAndroid:'',entitlement:'pro',monthly:'$5.99',yearly:'$49.99',appStore:'https://apps.apple.com/app/mistersign',play:'https://play.google.com/store/apps/details?id=app.mistersign'};
+/* The app's own Store plugin: StoreKit 2 on iPhone (ios/App/App/CapacitorView.swift),
+   Google Play Billing on Android (android/.../StorePlugin.java). No third-party service. */
+const PAY={monthly:'$5.99',yearly:'$49.99',appStore:'https://apps.apple.com/app/mistersign',play:'https://play.google.com/store/apps/details?id=app.mistersign'};
 const FREE=1;let pro=false,payPlan='yearly';const pkgs={};
 try{pro=localStorage.getItem('ms-pro')==='1'}catch{}
 const used=()=>{try{return JSON.parse(localStorage.getItem('ms-used')||'[]')}catch{return[]}};
 const markUsed=id=>{try{const u=used();if(!u.includes(id)){u.push(id);localStorage.setItem('ms-used',JSON.stringify(u))}}catch{}};
 async function canCreate(){return pro||used().length<FREE}
-const RC=()=>CAP?.Plugins?.Purchases;
 const IDS={monthly:'mistersign_pro_monthly',yearly:'mistersign_pro_yearly'};let skp;
-const SK=()=>{if(!isNative||CAP?.getPlatform?.()!=='ios')return null;if(!skp)skp=CAP.Plugins?.Store||CAP.registerPlugin?.('Store');return skp};
+const SK=()=>{if(!isNative)return null;if(!skp)skp=CAP.Plugins?.Store||CAP.registerPlugin?.('Store');return skp};
 const setProB=b=>{pro=!!b;try{localStorage.setItem('ms-pro',pro?'1':'')}catch{}};
-const setPro=ci=>{pro=!!ci?.entitlements?.active?.[PAY.entitlement];try{localStorage.setItem('ms-pro',pro?'1':'')}catch{}};
 let skOn=false;
-async function iapInit(){const S=SK();if(S){try{setProB((await S.status()).pro);const r=await S.products({ids:Object.values(IDS)});for(const p of r?.products||[])for(const k in IDS)if(p.id===IDS[k])pkgs[k]=p;if(!skOn){skOn=true;S.addListener('changed',async()=>{try{setProB((await S.status()).pro)}catch{}})}}catch(e){console.warn('iap',e)}return}
-const P=RC();if(!isNative||!P)return;const key=PAY.rcAndroid;if(!key)return;
-try{await P.configure({apiKey:key});const r=await P.getCustomerInfo();setPro(r?.customerInfo||r);
-const o=await P.getOfferings();const cur=o?.current||o?.offerings?.current;for(const p of cur?.availablePackages||[]){if(p.packageType==='MONTHLY')pkgs.monthly=p;if(p.packageType==='ANNUAL')pkgs.yearly=p}}catch(e){console.warn('iap',e)}}
-const priceOf=k=>pkgs[k]?.price||pkgs[k]?.product?.priceString||PAY[k];
+async function iapInit(){const S=SK();if(S){try{setProB((await S.status()).pro);const r=await S.products({ids:Object.values(IDS)});for(const p of r?.products||[])for(const k in IDS)if(p.id===IDS[k])pkgs[k]=p;if(!skOn){skOn=true;S.addListener('changed',async()=>{try{setProB((await S.status()).pro)}catch{}})}}catch(e){console.warn('iap',e)}}}
+const priceOf=k=>pkgs[k]?.price||PAY[k];
 async function buy(k){const S=SK();if(S){if(!pkgs[k]){await iapInit();if(!pkgs[k])return toast('הרכישה עדיין לא זמינה. נסה שוב בעוד רגע.')}
-try{const r=await S.purchase({id:IDS[k]});if(r?.pro){setProB(true);closeSheet();toast('תודה! המנוי שלך פעיל.')}else if(r?.pending)toast('הרכישה ממתינה לאישור')}catch(e){toast('הרכישה לא הושלמה')}return}
-const P=RC();if(!isNative||!P)return;if(!pkgs[k]){await iapInit();if(!pkgs[k])return toast('הרכישה עדיין לא זמינה. נסה שוב בעוד רגע.')}
-try{const r=await P.purchasePackage({aPackage:pkgs[k]});setPro(r?.customerInfo);if(pro){closeSheet();toast('תודה! המנוי שלך פעיל.')}}catch(e){if(!(e?.userCancelled||e?.code==='1'||/cancel/i.test(e?.message||'')))toast('הרכישה לא הושלמה')}}
-async function restore(){const S=SK();if(S){try{const r=await S.restore();setProB(r?.pro);toast(pro?'המנוי שוחזר':'לא נמצא מנוי פעיל בחשבון הזה');if(pro)closeSheet()}catch{toast('לא הצלחתי לשחזר רכישות')}return}
-const P=RC();if(!isNative||!P)return;try{const r=await P.restorePurchases();setPro(r?.customerInfo||r);toast(pro?'המנוי שוחזר':'לא נמצא מנוי פעיל בחשבון הזה');if(pro)closeSheet()}catch{toast('לא הצלחתי לשחזר רכישות')}}
+try{const r=await S.purchase({id:IDS[k]});if(r?.pro){setProB(true);closeSheet();toast('תודה! המנוי שלך פעיל.')}else if(r?.pending)toast('הרכישה ממתינה לאישור')}catch(e){toast('הרכישה לא הושלמה')}}}
+async function restore(){const S=SK();if(S){try{const r=await S.restore();setProB(r?.pro);toast(pro?'המנוי שוחזר':'לא נמצא מנוי פעיל בחשבון הזה');if(pro)closeSheet()}catch{toast('לא הצלחתי לשחזר רכישות')}}}
 function openPaywall(){const plan=(k,name,per,save)=>`<button class="pw-plan" data-a="plan" data-k="${k}" aria-pressed="${payPlan===k}"><b>${name}</b><span class="pr"><span data-nt>${esc(priceOf(k))}</span> ${per}</span>${save?`<span class="sv">${save}</span>`:''}</button>`;
 openSheet(`<h2 id="sh-t">ההסכם הראשון היה עלינו</h2><p class="mute small" style="margin-top:0">כדי ליצור הסכמים נוספים ולשלוח אותם לחתימה, הצטרף ל-MisterSign Pro.</p>
 <ul class="pw-list small"><li>הסכמים ללא הגבלה</li><li>כל ההסכמים המובנים, בכל השפות</li><li>שליחה לחתימה בוואטסאפ, ב-SMS ובמייל</li><li>הכול נשמר רק במכשיר שלך</li></ul>
