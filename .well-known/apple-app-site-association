@@ -1,0 +1,10 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["73N5YP8V9F.app.mistersign"],
+        "components": [{ "/": "/*" }]
+      }
+    ]
+  }
+}
