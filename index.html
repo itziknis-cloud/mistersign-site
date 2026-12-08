@@ -175,7 +175,7 @@ const fmt=t=>new Date(t).toLocaleString(LOC,{dateStyle:'short',timeStyle:'short'
 const uid0=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const waNum=p=>{let d=(p||'').replace(/\D/g,'');if(d.startsWith('0')&&/Jerusalem|Hebron|Gaza|Tel_Aviv/.test(Intl.DateTimeFormat().resolvedOptions().timeZone||''))d='972'+d.slice(1);return d};
 const device=()=>{const u=navigator.userAgent;const os=(/iPhone|iPad|Android|Windows|Mac OS X|Linux/.exec(u)||['מכשיר'])[0].replace('Mac OS X','Mac');const br=(/Edg|SamsungBrowser|Firefox|CriOS|Chrome|Safari/.exec(u)||['דפדפן'])[0].replace('CriOS','Chrome').replace('Edg','Edge');return os+' · '+br};
-let toastT;const toast=m=>{const t=document.getElementById('toast');t.textContent=L(m);t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3200)};
+let toastT;const toast=m=>{const t=document.getElementById('toast');t.textContent=L(m);t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),Math.max(3200,t.textContent.length*60))};
 const copy=async txt=>{try{await navigator.clipboard.writeText(txt);toast('הקישור הועתק')}catch{toast('לא הצלחתי להעתיק – סמן את הקישור והעתק ידנית')}};
 
 const HEAD=r=>`שנערך ונחתם ב________ ביום ________
@@ -539,7 +539,7 @@ openSheet(`<h2 id="sh-t">שלח את החתימה בחזרה</h2><p class="mute 
 async function openDetail(id,extra={}){view={name:'detail',id,...extra};render();const ag=get(id);if(!ag)return;const codes=await Promise.all(ag.signers.map((s,i)=>pack(reqFor(ag,i)).then(c=>'s'+c)));let vcode=null;if(nSigned(ag)===ag.signers.length&&!ag.recv)vcode='v'+await pack(viewPayload(ag,!view.noIds));if(view.name==='detail'&&view.id===id){view.codes=codes;view.vcode=vcode;render();if(extra.sheet==='send')sheetSend(ag,codes);else if(extra.sheet==='done'&&vcode)sheetDone(ag,vcode)}}
 async function openSign(req,local,back){const ok=(await sha(req.t+'\n'+req.x))===req.h;const me=req.s[req.i]||{};view={name:'sign',req,local,back,ok,d:{n:me.n||'',idn:'',typed:'',mode:'d',agree:false,strokes:[],idimg:local?safeImg(get(back)?.signers[req.i]?.idimg)||null:null}};render();scrollTo(0,0)}
 async function applyReply(r,retry){const ag0=get(r.id);
-if(!ag0){if(!retry&&!db){setTimeout(()=>applyReply(r,true),3000);return}toast('ההסכם שאליו שייכת החתימה לא נמצא במכשיר הזה');view={name:'home'};render();return}
+if(!ag0){if(!retry&&!db){setTimeout(()=>applyReply(r,true),3000);return}toast('ההסכם הזה נוצר במכשיר אחר או באפליקציה. פתח את הקישור באפליקציית MisterSign או בדפדפן שבו יצרת את ההסכם');view={name:'home'};render();return}
 const ag=structuredClone(ag0);if(ag.hash!==r.h){toast('נוסח ההסכם שונה אחרי השליחה, ולכן החתימה לא צורפה. שלח לחותם קישור חדש.');return openDetail(ag.id)}
 const s=ag.signers[r.i];if(!s){toast('החותם לא נמצא בהסכם');return}
 if(r.sig.idimg){const im=safeImg(r.sig.idimg);if(im)s.idimg=im;delete r.sig.idimg}s.sig=r.sig;await put(ag);toast(ag.meOrder==='last'&&ag.signers.every(x=>x.me||x.sig)&&ag.signers.some(x=>x.me&&!x.sig)?`החתימה של ${r.sig.name} צורפה. עכשיו תורך לחתום`:`החתימה של ${r.sig.name} צורפה להסכם`);history.replaceState(null,'',location.pathname+location.search);openDetail(ag.id,{sheet:ag.signers.every(x=>x.sig)?'done':null})}

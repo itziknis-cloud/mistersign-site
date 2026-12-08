@@ -1,0 +1,11 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "app.mistersign",
+    "sha256_cert_fingerprints": [
+      "B2:7F:0B:B4:65:37:B1:1B:D3:43:BE:C1:73:74:FE:BB:DA:26:9D:D2:7B:DC:EE:3E:53:1E:B5:C0:98:66:DB:D4",
+      "C6:F9:B2:93:18:1E:16:13:AC:CC:B2:9B:4F:B0:BF:22:89:38:7D:EE:CC:4E:56:19:7A:3A:A0:F7:B0:54:B3:17"
+    ]
+  }
+}]
