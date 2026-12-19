@@ -1,0 +1,7 @@
+<!DOCTYPE html><meta charset="utf-8"><title>send</title><p id="s">…</p>
+<script>
+(async()=>{const s=document.getElementById('s');const names=(location.hash.slice(1)||'').split(',').filter(Boolean);
+if(!window.opener){s.textContent='no opener';return}
+const files=[];for(const n of names){if(!/^[a-z0-9-]+\.png$/.test(n))continue;const r=await fetch(n,{cache:'reload'});files.push({name:n,buf:await r.arrayBuffer()})}
+window.opener.postMessage({msShots:files},'https://appstoreconnect.apple.com');s.textContent='sent '+files.length;setTimeout(()=>window.close(),1500)})();
+</script>
