@@ -188,9 +188,9 @@ const aesKey=(h,use)=>crypto.subtle.importKey('raw',unhex(h),'AES-GCM',false,[us
 const seal=async(h,obj)=>{const iv=crypto.getRandomValues(new Uint8Array(12));const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await aesKey(h,'encrypt'),new TextEncoder().encode(JSON.stringify(obj))));const o=new Uint8Array(12+c.length);o.set(iv);o.set(c,12);return b64(o)};
 const unseal=async(h,t)=>{const u=unb64(t);return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},await aesKey(h,'decrypt'),u.slice(12))))};
 async function ensureSrv(ag){if(!API_URL||!ag||ag.recv)return;if(!ag.srv){ag.srv={b:rnd(15),ok:rnd(20),k:hexb(crypto.getRandomValues(new Uint8Array(32)))};await put(ag)}
-if(ag.srv.reg===ag.hash&&ag.srv.doc===ag.hash&&(ag.num||!acct?.user))return;try{const jr=await api('/v1/register',{method:'POST',body:JSON.stringify({inbox:ag.srv.b,hash:ag.hash,owner:ag.srv.ok,signers:await Promise.all(ag.signers.map(async(s,i)=>({i,ph:s.p&&!s.me?await sha('ms-phone:'+phn(s.p)):null}))),doc:{t:ag.title,x:ag.text,k:ag.srv.k,c:ag.created,o:{n:ag.owner?.n||'',p:ag.owner?.p||'',e:ag.owner?.e||''},s:ag.signers.map(s=>({n:s.n||'',r:s.r||'',p:s.p||'',e:s.e||''}))}})});ag.srv.reg=ag.hash;ag.srv.doc=ag.hash;if(jr?.num)ag.num=jr.num;setTrial(jr?.trial);await put(ag)}catch(e){if(e.status===402){setTrial(e.trial);return'trial'}if(e.status===401&&!isNative){saveAcct(null);return'user'}if(!isNative&&acct?.user&&!ag.num&&!trialLeft())return'trial'}}
-// Website: an agreement that was not sent yet gets no signing links until its sender is registered and has a free month.
-const fresh=ag=>!isNative&&!ag.recv&&!ag.num&&!ag.signers.some(s=>s.sent||s.sig);
+if(ag.srv.reg===ag.hash&&ag.srv.doc===ag.hash&&(ag.num||!acct?.user))return;try{const jr=await api('/v1/register',{method:'POST',body:JSON.stringify({inbox:ag.srv.b,hash:ag.hash,owner:ag.srv.ok,...(isNative&&pro?{pro:true}:{}),signers:await Promise.all(ag.signers.map(async(s,i)=>({i,ph:s.p&&!s.me?await sha('ms-phone:'+phn(s.p)):null}))),doc:{t:ag.title,x:ag.text,k:ag.srv.k,c:ag.created,o:{n:ag.owner?.n||'',p:ag.owner?.p||'',e:ag.owner?.e||''},s:ag.signers.map(s=>({n:s.n||'',r:s.r||'',p:s.p||'',e:s.e||''}))}})});ag.srv.reg=ag.hash;ag.srv.doc=ag.hash;if(jr?.num)ag.num=jr.num;setTrial(jr?.trial);await put(ag)}catch(e){if(e.status===402){setTrial(e.trial);return'trial'}if(e.status===401){saveAcct(null);return'user'}if(!pro&&acct?.user&&!ag.num&&!trialLeft())return'trial'}}
+// An agreement that was not sent yet gets no signing links until its sender is registered and has a free month or a subscription.
+const fresh=ag=>!ag.recv&&!ag.num&&!ag.signers.some(s=>s.sent||s.sig);
 async function srvSubmit(vw){const r=vw.req;for(let n=0;n<3;n++){const token=newTok();try{const j=await api('/v1/submit',{method:'POST',body:JSON.stringify({inbox:r.b,i:r.i,hash:r.h,fp:vw.sig.fp,token,ct:await seal(r.k,vw.rb)})});vw.srv=j.wa?{state:'ready',token,wa:j.wa}:{state:'off'};if(j.num&&!r.num)r.num=j.num;break}catch(e){if(!(e.status===409&&e.message==='token')){vw.srv={state:'off'};break}}}
 if(vw.srv.state==='ready')vidUpload(vw);if(view!==vw)return;render();if(vw.srv.state==='off')sheetReturn(vw);else pollSrv(vw)}
 function pollSrv(vw){if(view!==vw||vw.srv?.state!=='ready')return;api('/v1/status/'+vw.srv.token).then(j=>{if(j.verified&&view===vw){vw.srv.state='done';vw.srv.match=j.match;render()}}).catch(()=>{}).finally(()=>setTimeout(()=>pollSrv(vw),4000))}
@@ -800,7 +800,7 @@ const nm=x=>String(x||'').replace(/\s+/g,' ').trim().toLowerCase();if(!v.selfOk&
 {const m=prof(),o={n:d.owner.n,p:d.owner.p,e:d.owner.e,...(d.owner.idn?{idn:d.owner.idn.trim()}:{})};if(profName(m).trim()!==String(o.n||'').trim()){o.fn=undefined;o.ln=undefined}setProf(o)}
 const old=v.id&&get(v.id);const ag={id:v.id||uid0(),created:old?.created||Date.now(),...(old?.srv?{srv:old.srv}:{}),title:d.title.trim(),text:d.text.trim(),owner:d.owner,reqId:!!d.reqId,meOrder:d.meSign?(d.meOrder||'last'):null,signers:d.signers.map((s,i)=>({n:s.n.trim(),idn:(s.idn||'').trim(),r:s.r.trim(),p:s.p.trim(),e:s.e.trim(),g:s.g??i,sent:null,sig:null,...(s.idimg?{idimg:s.idimg}:{})}))};
 if(d.meSign){const mg=d.meG===''||d.meG==null?null:+d.meG,S=ag.signers,inG=mg!=null&&S.some(s=>s.g===mg);const me={n:d.owner.n.trim(),idn:(d.owner.idn||'').trim(),r:(d.meRole||'').trim()||(inG?S.find(s=>s.g===mg).r:''),p:d.owner.p,e:d.owner.e,g:inG?mg:Math.max(-1,...S.map(s=>s.g))+1,sent:null,sig:null,me:true,...(d.meImg?{idimg:d.meImg}:{})};if(inG){const first=S.findIndex(s=>s.g===mg);let last=first;S.forEach((s,i)=>{if(s.g===mg)last=i});S.splice(ag.meOrder==='first'?first:last+1,0,me)}else if(ag.meOrder==='first')S.unshift(me);else S.push(me)}ag.hash=await sha(ag.title+'\n'+ag.text);
-if(!v.id)markUsed(ag.id);await put(ag);if(b.dataset.later){view={name:'home',f:'draft'};render();scrollTo(0,0);toast('נשמר לחתימה בהמשך. תמצא אותו ברשימה "לחתימה בהמשך"')}else{const go=()=>openDetail(ag.id,{sheet:ag.meOrder==='first'?null:'send'});if(!needReg(go))go()}}
+await put(ag);if(b.dataset.later){view={name:'home',f:'draft'};render();scrollTo(0,0);toast('נשמר לחתימה בהמשך. תמצא אותו ברשימה "לחתימה בהמשך"')}else{const go=()=>openDetail(ag.id,{sheet:ag.meOrder==='first'?null:'send'});if(!needReg(go))go()}}
 else if(a==='edit'){const ag=get(v.id);const me=ag.signers.find(s=>s.me);view={name:'edit',id:ag.id,d:structuredClone({reqId:!!ag.reqId,title:ag.title,text:ag.text,owner:ag.owner,meSign:!!me,meRole:me?.r||'',meOrder:ag.meOrder||'last',meImg:me?.idimg,meG:me&&me.g!=null&&ag.signers.some(s=>!s.me&&s.g===me.g)?me.g:'',signers:ag.signers.map((s,i)=>({...s,g:s.g??i})).filter(s=>!s.me).map(({n,idn,r,p,e,idimg,g})=>({n,idn,r,p,e,idimg,g}))})};render()}
 else if(a==='del'){if(!v.confirmDel){v.confirmDel=true;render();return}await del(v.id);view={name:'home'};render();toast('ההסכם נמחק')}
 else if(a==='cp')copy(linkOf(v.codes[+b.dataset.i]));
@@ -856,26 +856,24 @@ setLang(pickLang()).then(loadStore).then(async()=>{let ch=0;for(const a of list)
 for(const t of myT)if(badHeb(t.x)||badHeb(t.t)){t.x=fixHeb(t.x);t.t=fixHeb(t.t);ch++}if(ch)await persist();route();if(API_URL){syncTrial().then(()=>{if(view.name==='home')render()});setTimeout(syncInbox,1500);setInterval(()=>{if(!document.hidden)syncInbox()},20000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)syncInbox()})}});
 
 /* ---------- capabilities ---------- */
-/* ---------- MisterSign Pro: the first agreement is free (on the website, the whole first month), then a subscription ----------
+/* ---------- MisterSign Pro: the first month is free, then a subscription ----------
    Rule: the receiving side never pays. Opening a link, signing, sending the signature back,
    viewing/downloading/saving a signed copy are always free. Only creating a NEW agreement
    (the 'save' action without an existing id) can ask for a subscription. ---------- */
 /* The app's own Store plugin: StoreKit 2 on iPhone (ios/App/App/CapacitorView.swift),
    Google Play Billing on Android (android/.../StorePlugin.java). No third-party service. */
 const PAY={monthly:'$5.99',yearly:'$49.99',appStore:'https://apps.apple.com/app/mistersign',play:'https://play.google.com/store/apps/details?id=app.mistersign'};
-const RECV_VIEWS=['sign','signed','view'];const FREE=1;let pro=false,payPlan='yearly';const pkgs={};
+const RECV_VIEWS=['sign','signed','view'];let pro=false,payPlan='yearly';const pkgs={};
 try{pro=localStorage.getItem('ms-pro')==='1'}catch{}
-const used=()=>{try{return JSON.parse(localStorage.getItem('ms-used')||'[]')}catch{return[]}};
-const markUsed=id=>{try{const u=used();if(!u.includes(id)){u.push(id);localStorage.setItem('ms-used',JSON.stringify(u))}}catch{}};
-/* Website only: the first month is free, once per customer number. The server keeps the start date
+/* The first month is free, once per customer number, on the website and in the apps together. The server keeps the start date
    (the customer's first agreement), so a cleared browser or a new device does not get another month.
-   In the store apps a free month has to be an introductory offer on the subscription itself. */
+   Nothing is charged when it ends: the paywall opens on the next new agreement. */
 const TRIAL_DAYS=30;
 const setTrial=t=>{if(t&&acct?.user)saveAcct({...acct,user:{...acct.user,trial:t}})};
-const trialLeft=()=>{if(isNative)return 0;const t=acct?.user?.trial;if(!t?.until)return TRIAL_DAYS;return t.over?0:Math.max(0,Math.ceil((Date.parse(t.until)-Date.now())/864e5))};
-const trialCard=()=>{if(isNative||pro)return'';const n=trialLeft();if(!n)return'';const on=!!acct?.user?.trial?.start;return`<div class="card" id="trial" role="note"><span aria-hidden="true">🎁 </span><b>${on?'החודש הראשון שלך בחינם':'חודש ראשון חינם למשתמשים חדשים'}</b><div class="mute small">${on?(n===1?'זה היום האחרון של החודש החינמי.':`נותרו ${n} ימים של הסכמים ללא הגבלה.`):'הסכמים ללא הגבלה במשך 30 יום מיצירת ההסכם הראשון, בלי כרטיס אשראי. פעם אחת לכל לקוח.'}</div></div>`};
-async function syncTrial(){if(isNative||!API_URL||!acct?.user)return;try{setTrial((await api('/v1/me')).user?.trial)}catch(e){if(e.status===401)saveAcct(null)}}
-async function canCreate(){if(pro||RECV_VIEWS.includes(view.name))return true;if(isNative)return used().length<FREE;await syncTrial();return trialLeft()>0}
+const trialLeft=()=>{const t=acct?.user?.trial;if(!t?.until)return TRIAL_DAYS;return t.over?0:Math.max(0,Math.ceil((Date.parse(t.until)-Date.now())/864e5))};
+const trialCard=()=>{if(pro)return'';const n=trialLeft();if(!n)return'';const on=!!acct?.user?.trial?.start;return`<div class="card" id="trial" role="note"><span aria-hidden="true">🎁 </span><b>${on?'החודש הראשון שלך בחינם':'חודש ראשון חינם למשתמשים חדשים'}</b><div class="mute small">${on?(n===1?'זה היום האחרון של החודש החינמי.':`נותרו ${n} ימים של הסכמים ללא הגבלה.`):'הסכמים ללא הגבלה במשך 30 יום מיצירת ההסכם הראשון, בלי כרטיס אשראי. פעם אחת לכל לקוח.'}</div>${isNative?'<div class="row" style="margin-top:8px"><button class="btn g sm" data-a="paywall" data-nt>MisterSign Pro</button></div>':''}</div>`};
+async function syncTrial(){if(!API_URL||!acct?.user)return;try{setTrial((await api('/v1/me')).user?.trial)}catch(e){if(e.status===401)saveAcct(null)}}
+async function canCreate(){if(pro||RECV_VIEWS.includes(view.name))return true;await syncTrial();return trialLeft()>0}
 const IDS={monthly:'mistersign_pro_monthly',yearly:'mistersign_pro_yearly'};let skp;
 const SK=()=>{if(!isNative)return null;if(!skp)skp=CAP.Plugins?.Store||CAP.registerPlugin?.('Store');return skp};
 const setProB=b=>{pro=!!b;try{localStorage.setItem('ms-pro',pro?'1':'')}catch{}};
@@ -883,10 +881,10 @@ let skOn=false;
 async function iapInit(){const S=SK();if(S){try{setProB((await S.status()).pro);const r=await S.products({ids:Object.values(IDS)});for(const p of r?.products||[])for(const k in IDS)if(p.id===IDS[k])pkgs[k]=p;if(!skOn){skOn=true;S.addListener('changed',async()=>{try{setProB((await S.status()).pro)}catch{}})}}catch(e){console.warn('iap',e)}}}
 const priceOf=k=>pkgs[k]?.price||PAY[k];
 async function buy(k){const S=SK();if(S){if(!pkgs[k]){await iapInit();if(!pkgs[k])return toast('הרכישה עדיין לא זמינה. נסה שוב בעוד רגע.')}
-try{const r=await S.purchase({id:IDS[k]});if(r?.pro){setProB(true);closeSheet();toast('תודה! המנוי שלך פעיל.')}else if(r?.pending)toast('הרכישה ממתינה לאישור')}catch(e){toast('הרכישה לא הושלמה')}}}
-async function restore(){const S=SK();if(S){try{const r=await S.restore();setProB(r?.pro);toast(pro?'המנוי שוחזר':'לא נמצא מנוי פעיל בחשבון הזה');if(pro)closeSheet()}catch{toast('לא הצלחתי לשחזר רכישות')}}}
+try{const r=await S.purchase({id:IDS[k]});if(r?.pro){setProB(true);closeSheet();toast('תודה! המנוי שלך פעיל.');if(view.locked)openDetail(view.id,{sheet:'send'})}else if(r?.pending)toast('הרכישה ממתינה לאישור')}catch(e){toast('הרכישה לא הושלמה')}}}
+async function restore(){const S=SK();if(S){try{const r=await S.restore();setProB(r?.pro);toast(pro?'המנוי שוחזר':'לא נמצא מנוי פעיל בחשבון הזה');if(pro){closeSheet();if(view.locked)openDetail(view.id,{sheet:'send'})}}catch{toast('לא הצלחתי לשחזר רכישות')}}}
 function openPaywall(){if(RECV_VIEWS.includes(view.name))return;const plan=(k,name,per,save)=>`<button class="pw-plan" data-a="plan" data-k="${k}" aria-pressed="${payPlan===k}"><b>${name}</b><span class="pr"><span data-nt>${esc(priceOf(k))}</span> ${per}</span>${save?`<span class="sv">${save}</span>`:''}</button>`;
-openSheet(`<h2 id="sh-t">${isNative?'ההסכם הראשון היה עלינו':'החודש הראשון היה עלינו'}</h2><p class="mute small" style="margin-top:0">כדי ליצור הסכמים נוספים ולשלוח אותם לחתימה, הצטרף ל-MisterSign Pro.</p>
+openSheet(`<h2 id="sh-t">${trialLeft()>0?'MisterSign Pro':'החודש הראשון היה עלינו'}</h2><p class="mute small" style="margin-top:0">כדי ליצור הסכמים נוספים ולשלוח אותם לחתימה, הצטרף ל-MisterSign Pro.</p>
 <ul class="pw-list small"><li>הסכמים ללא הגבלה</li><li>כל ההסכמים המובנים, בכל השפות</li><li>שליחה לחתימה בוואטסאפ, ב-SMS ובמייל</li><li>עותק של כל הסכם חתום נשמר כראיה</li></ul>
 ${isNative?`<div class="pw-plans">${plan('yearly','שנתי','לשנה','חיסכון של 30%')}${plan('monthly','חודשי','לחודש','')}</div><button class="btn" data-a="buy" style="width:100%">המשך לתשלום</button><div class="row" style="justify-content:center;margin-top:8px"><button class="btn g sm" data-a="restore">שחזור רכישות</button></div>
 <p class="pw-fine">המנוי מתחדש אוטומטית עד לביטול. אפשר לבטל בכל עת בהגדרות החשבון ב-App Store או ב-Google Play, לפחות 24 שעות לפני סוף התקופה. <a href="https://mistersign.app/terms.html" target="_blank" rel="noopener">תנאי שימוש</a> · <a href="https://mistersign.app/privacy.html" target="_blank" rel="noopener">מדיניות פרטיות</a></p><p class="pw-fine">חתימה על הסכם שקיבלת היא תמיד בחינם.</p>`
