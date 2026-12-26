@@ -133,6 +133,7 @@ label.btn input{display:none}
 <main id="app"><p class="mute">טוען…</p></main>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="sheet" hidden><div class="sh-bg" data-a="shclose"></div><div class="sh-box" role="dialog" aria-modal="true" aria-labelledby="sh-t"><button class="sh-x" data-a="shclose" aria-label="סגור">✕</button><div id="sh-c"></div></div></div>
+<div class="sheet" id="wasel" style="z-index:30" hidden><div class="sh-bg" data-wax></div><div class="sh-box" role="dialog" aria-modal="true" aria-labelledby="wa-t"><button class="sh-x" data-wax aria-label="סגור">✕</button><div id="wa-c"></div></div></div>
 <script>
 {
 const APP_URL='https://mistersign.app/';
@@ -850,6 +851,19 @@ else if(a==='cpret')copy(linkOf(v.code));
 else if(a==='dlmine'){const vsha=v.video?hexb(new Uint8Array(await crypto.subtle.digest('SHA-256',await v.video.blob.arrayBuffer()))):'';const s=v.req.s.map((x,i)=>({...x,sig:i===v.req.i?v.sig:null,idimg:i===v.req.i?v.sig.idimg:null,...(i===v.req.i&&v.video?{video:{at:new Date().toISOString(),sha:vsha}}:{})}));savePdf({title:v.req.t+L(' - עותק חתום שלי'),text:v.req.x,created:v.req.c,signers:s,hash:v.req.h,num:v.req.num})}
 });
 addEventListener('hashchange',route);
+/* ---------- Android: a phone can have both WhatsApp and WhatsApp Business, and a wa.me link opens whichever Android prefers.
+   So every wa.me link first asks which one, and then opens that app by its package name. ---------- */
+const WA_PICK=/Android/.test(navigator.userAgent)&&(isNative||!/; wv\)/.test(navigator.userAgent));
+const WA_PKG={wa:'com.whatsapp',biz:'com.whatsapp.w4b'};
+const waClose=()=>{document.getElementById('wasel').hidden=true};
+function waAsk(href){const u=new URL(href),ph=u.pathname.slice(1),tx=u.searchParams.get('text')||'',q=`api.whatsapp.com/send?${ph?'phone='+ph+'&':''}text=${encodeURIComponent(tx)}`;
+const b=(k,n)=>`<a class="btn wa" style="font-size:18px;padding:14px;width:100%;margin-top:10px" data-nt data-wap="${k}" href="${esc(`intent://${q}#Intent;scheme=https;package=${WA_PKG[k]};end`)}">${n}</a>`;
+const el=document.getElementById('wasel');document.getElementById('wa-c').innerHTML=`<h2 id="wa-t">מאיזה וואטסאפ לשלוח?</h2>${b('wa','WhatsApp')}${b('biz','WhatsApp Business')}<p class="small mute" style="text-align:center;margin:14px 0 0">לא נפתח? <a data-wap="plain" target="_blank" rel="noopener" href="${esc(href)}">פתח בדרך הרגילה</a></p>`;
+trDom(el);el.dataset.q=q;el.hidden=false;setTimeout(()=>el.querySelector('[data-wap]')?.focus(),50)}
+if(WA_PICK)document.addEventListener('click',e=>{if(e.target.closest('[data-wax]'))return waClose();
+const pick=e.target.closest('[data-wap]');if(pick){const k=pick.dataset.wap;if(isNative&&k!=='plain'){e.preventDefault();SK().whatsapp({package:WA_PKG[k],url:'https://'+document.getElementById('wasel').dataset.q}).catch(()=>toast('האפליקציה הזו לא מותקנת בטלפון'))}setTimeout(waClose,300);return}
+const a=e.target.closest('a[href^="https://wa.me/"]');if(a){e.preventDefault();waAsk(a.href)}});
+addEventListener('keydown',e=>{if(e.key==='Escape')waClose()});
 document.addEventListener('change',async e=>{if(e.target.id==='lang'){await setLang(e.target.value,true);closeSheet();render()}});
 function route(){const h=location.hash.slice(1);if(/^[srv][0-9a-v]{16,}$/.test(h))openCode(h);else if(!['edit','sign','signed','view'].includes(view.name)){view={name:'home'};render()}}
 setLang(pickLang()).then(loadStore).then(async()=>{let ch=0;for(const a of list){if(!a.recv&&!a.signers.some(s=>s.sent||s.sig)&&(badHeb(a.text)||badHeb(a.title))){a.text=fixHeb(a.text);a.title=fixHeb(a.title);a.hash=await sha(a.title+'\n'+a.text);ch++}}
