@@ -667,6 +667,7 @@ async function saveTpls(){await persist()}
 async function del(id){list=list.filter(a=>a.id!==id);await persist()}
 
 /* ---------- state ---------- */
+const APP_VERSION='ms-v36'; // same value as VERSION in sw.js; change both on every release
 let view={name:'home'};
 const nSigned=ag=>ag.signers.filter(s=>s.sig).length;
 const status=ag=>{const n=nSigned(ag),t=ag.signers.length;if(n===t)return['נחתם במלואו','ok'];if(ag.recv)return['התקבל חתום','ok'];const meTurn=ag.meOrder==='last'&&ag.signers.every(s=>s.me||s.sig);if(meTurn)return['תורך לחתום','w'];if(n||ag.signers.some(s=>s.sent))return[`ממתין לחתימות (${n}/${t})`,'w'];return['טיוטה','']};
@@ -1071,7 +1072,14 @@ ${isNative?`<div class="pw-plans">${plan('yearly','שנתי','לשנה','חיס�
 :`<p class="small" style="margin-top:14px">המנוי זמין באפליקציה. הורד את MisterSign לאייפון או לאנדרואיד: <span data-nt>${esc(PAY.monthly)}</span> לחודש או <span data-nt>${esc(PAY.yearly)}</span> לשנה.</p><div class="row"><a class="btn" href="${PAY.appStore}" target="_blank" rel="noopener">App Store</a><a class="btn g" href="${PAY.play}" target="_blank" rel="noopener">Google Play</a></div><p class="pw-fine">חתימה על הסכם שקיבלת היא תמיד בחינם.</p>`}`)}
 /* ---------- app shell: deep links, offline ---------- */
 if(isNative){iapInit();CAP.Plugins?.App?.addListener?.('appUrlOpen',({url})=>{const h=String(url||'').split('#')[1];if(h){if(location.hash==='#'+h)route();else location.hash=h}})}
-else if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+else if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).catch(()=>{});
+/* A page that stays open (phones keep tabs for days) looks for a new release each time it is shown. It reloads itself only on the
+   home screen with nothing open, so a draft, a signature or a video is never lost. Reloads once per release, so it cannot loop. */
+let stale='',asked=0;
+const idle=()=>view.name==='home'&&!syncing&&sheetEl().hidden&&document.getElementById('wasel').hidden&&!/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName||'');
+const refresh=()=>{if(!stale||document.hidden||!idle())return;try{if(sessionStorage.getItem('ms-rel')===stale)return;sessionStorage.setItem('ms-rel',stale)}catch{return}location.reload()};
+const look=async()=>{if(document.hidden||Date.now()-asked<60000)return;asked=Date.now();try{const m=(await(await fetch('sw.js',{cache:'no-cache'})).text()).match(/VERSION='([\w-]+)'/);stale=m&&m[1]!==APP_VERSION?m[1]:''}catch{}refresh()};
+setTimeout(look,3000);document.addEventListener('visibilitychange',look);addEventListener('pageshow',e=>{if(e.persisted)look()});setInterval(refresh,2000)}
 
 }
 </script>
