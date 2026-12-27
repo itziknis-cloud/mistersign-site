@@ -282,7 +282,7 @@ const delDone=v=>`<div class="card ok-box"><h1>החשבון נמחק</h1><p>${v.
 /* ---------- confirmation video: recorded right after signing, encrypted on the device ---------- */
 const sealBin=async(h,u8)=>{const iv=crypto.getRandomValues(new Uint8Array(12));const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await aesKey(h,'encrypt'),u8));const o=new Uint8Array(12+c.length);o.set(iv);o.set(c,12);return o};
 const unsealBin=async(h,u8)=>new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:u8.slice(0,12)},await aesKey(h,'decrypt'),u8.slice(12)));
-const vidSentence=(name,req)=>req.num?`אני, ${name}, קראתי את ההסכם שמספרו ${req.num} על כל סעיפיו, הבנתי את המשמעות של כל הסעיפים, ואני מאשר שחתמתי על ההסכם.`:`אני, ${name}, קראתי את ההסכם "${req.t}" על כל סעיפיו, הבנתי את המשמעות של כל הסעיפים, ואני מאשר שחתמתי על ההסכם.`;
+const vidSentence=(name,req)=>req.num?`אני, ${name}, קראתי את ההסכם שמספרו ${req.num} על כל סעיפיו, הבנתי את המשמעות של כל הסעיפים, ואני מאשר/ת שחתמתי על ההסכם.`:`אני, ${name}, קראתי את ההסכם "${req.t}" על כל סעיפיו, הבנתי את המשמעות של כל הסעיפים, ואני מאשר/ת שחתמתי על ההסכם.`;
 const vidMime=()=>['video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>window.MediaRecorder?.isTypeSupported?.(t))||'';
 function vidStop(v){try{v.rec?.state==='recording'&&v.rec.stop()}catch{}v.stream?.getTracks().forEach(t=>t.stop());v.stream=null;clearInterval(v.tick)}
 async function vidCam(v){v.err='';try{v.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:true})}catch(e){v.err='cam'}render()}
