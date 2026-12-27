@@ -283,7 +283,20 @@ const delDone=v=>`<div class="card ok-box"><h1>החשבון נמחק</h1><p>${v.
 const sealBin=async(h,u8)=>{const iv=crypto.getRandomValues(new Uint8Array(12));const c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},await aesKey(h,'encrypt'),u8));const o=new Uint8Array(12+c.length);o.set(iv);o.set(c,12);return o};
 const unsealBin=async(h,u8)=>new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:u8.slice(0,12)},await aesKey(h,'decrypt'),u8.slice(12)));
 const vidSentence=(name,req)=>req.num?`אני, ${name}, קראתי את ההסכם שמספרו ${req.num} על כל סעיפיו, הבנתי את המשמעות של כל הסעיפים, ואני מאשר/ת שחתמתי על ההסכם.`:`אני, ${name}, קראתי את ההסכם "${req.t}" על כל סעיפיו, הבנתי את המשמעות של כל הסעיפים, ואני מאשר/ת שחתמתי על ההסכם.`;
-const vidMime=()=>['video/mp4;codecs=avc1,mp4a','video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>window.MediaRecorder?.isTypeSupported?.(t))||'';
+// WhatsApp and iPhones need H.264 video with AAC audio. Chrome accepts only the full name mp4a.40.2, and for plain video/mp4 it records
+// VP9 with Opus, which plays in the browser but arrives without sound when shared.
+const vidMime=()=>['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1,mp4a.40.2','video/mp4;codecs=avc1,mp4a','video/mp4;codecs=avc1.42E01E,opus','video/mp4','video/webm;codecs=vp8,opus','video/webm'].find(t=>window.MediaRecorder?.isTypeSupported?.(t))||'';
+// The stored video is evidence and never changes. When it is in another format, what is shared is a converted copy.
+function vidShareable(u8){const d=new DataView(u8.buffer,u8.byteOffset,u8.length);for(let p=0;p+8<=u8.length;){let n=d.getUint32(p);const t=String.fromCharCode(...u8.subarray(p+4,p+8));if(n===1&&p+16<=u8.length)n=Number(d.getBigUint64(p+8));else if(n===0)n=u8.length-p;if(n<8)return false;
+if(t==='moov'){const m=new TextDecoder('latin1').decode(u8.subarray(p,p+n));return/avc1|avc3|hvc1|hev1/.test(m)&&m.includes('mp4a')&&!m.includes('Opus')}p+=n}return false}
+const vidCopies=new WeakMap();
+// Resolves to {blob, made}: made is true for a converted copy; bad is set when the copy could not be made and blob is the original.
+function vidShare(blob){let p=vidCopies.get(blob);if(!p){p=(async()=>{if(vidShareable(new Uint8Array(await blob.arrayBuffer())))return{blob};
+try{await loadJs('vidconv.min.js');return{blob:await window.MSVid.convert(blob,()=>loadJs('vidconv-aac.min.js')),made:true}}catch(e){console.warn('video copy',e);vidCopies.delete(blob);return{blob,bad:true}}})();vidCopies.set(blob,p)}return p}
+let vidOpen=null;
+const vidName=x=>x.replace(/[\\/:*?"<>|]/g,'').slice(0,80);
+async function vidSend(name,blob,mime){const r=await vidShare(blob);if(r.bad)toast('לא הצלחתי להתאים את הסרטון לוואטסאפ, וייתכן שיגיע בלי קול. נסה שוב כשיש חיבור לאינטרנט.');
+await dl.save({filename:vidName(name)+(r.made?'.mp4':vidExt(mime||blob.type)),data:new Uint8Array(await r.blob.arrayBuffer())}).catch(()=>{})}
 function vidStop(v){try{v.rec?.state==='recording'&&v.rec.stop()}catch{}v.stream?.getTracks().forEach(t=>t.stop());v.stream=null;clearInterval(v.tick)}
 async function vidCam(v){v.err='';try{v.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:640},height:{ideal:480}},audio:true})}catch(e){v.err='cam'}render()}
 function vidAttach(){const v=view;if(v.name!=='video')return;const el=document.getElementById('vlive');if(el&&v.stream&&el.srcObject!==v.stream){el.srcObject=v.stream;el.play?.().catch(()=>{})}}
@@ -815,7 +828,9 @@ const z=new DataView(new ArrayBuffer(22));z.setUint32(0,0x06054b50,true);z.setUi
 const all=[...parts,...cen,new Uint8Array(z.buffer)],out=new Uint8Array(at+cl+22);let k=0;for(const b of all){out.set(b,k);k+=b.length}return out}
 async function makeZip(ag,vids){const files=[{name:cleanName(ag.title)+'.pdf',data:await makePdf(ag)}];
 ag.signers.forEach((s,i)=>{const im=safeImg(s.idimg);if(!im)return;files.push({name:cleanName(`${i+1} - ${L('תעודת זהות')} - ${s.sig?.name||s.n}`)+(im.startsWith('data:image/png')?'.png':im.startsWith('data:image/webp')?'.webp':'.jpg'),data:unb64(im.split(',')[1])})});
-for(const x of vids){const s=ag.signers[x.i];files.push({name:cleanName(`${x.i+1} - ${L('סרטון אישור')} - ${s.sig?.name||s.n}`)+vidExt(x.mime),data:new Uint8Array(await x.blob.arrayBuffer())})}
+// A converted copy comes with the original, because the fingerprint on the evidence page is of the original.
+for(const x of vids){const s=ag.signers[x.i],r=await vidShare(x.blob),nm=cleanName(`${x.i+1} - ${L('סרטון אישור')} - ${s.sig?.name||s.n}`);if(r.made)files.push({name:nm+'.mp4',data:new Uint8Array(await r.blob.arrayBuffer())});
+files.push({name:nm+(r.made?' - '+L('קובץ מקור'):'')+vidExt(x.mime),data:new Uint8Array(await x.blob.arrayBuffer())})}
 return{name:cleanName(ag.title+L(' - חתום'))+'.zip',data:zipBytes(files)}}
 const viewPayload=(ag,ids)=>({id:ag.id,t:ag.title,x:ag.text,h:ag.hash,c:ag.created,o:{n:ag.owner?.n||''},s:ag.signers.map(s=>({n:s.n,r:s.r,sig:s.sig,...(s.sends?{sends:s.sends}:{}),...(s.ret?{ret:s.ret}:{}),...(s.srv?{srv:s.srv}:{}),...(ids&&safeImg(s.idimg)?{idimg:s.idimg}:{})}))});
 // Shared by the card on the agreement screen and the sheet that opens when the last signature arrives.
@@ -964,12 +979,12 @@ else if(a==='vcam')vidCam(v);
 else if(a==='vrec')vidRec(v);
 else if(a==='vstop'){if((Date.now()-(v.started||0))<3000)return toast('הקרא את כל המשפט לפני שתעצור');v.rec?.stop()}
 else if(a==='vagain'){v.state='idle';v.blob=null;vidCam(v)}
-else if(a==='vok'){vidStop(v);v.go({blob:v.blob,mime:v.mime})}
+else if(a==='vok'){vidStop(v);vidShare(v.blob);v.go({blob:v.blob,mime:v.mime})}
 else if(a==='subretry'){v.srv={state:'sending'};render();srvSubmit(v)}
 else if(a==='vidretry'){v.srv.vid=null;render();vidUpload(v)}
-else if(a==='dlvid'){if(v.video)dl.save({filename:(v.req.t+' - '+L('סרטון אישור')).replace(/[\\/:*?"<>|]/g,'').slice(0,80)+(v.video.mime.includes('mp4')?'.mp4':'.webm'),data:new Uint8Array(await v.video.blob.arrayBuffer())}).catch(()=>{})}
-else if(a==='vplay'){const ag=get(v.id),i=+b.dataset.i,s=ag.signers[i];let bl=null;try{bl=await IDB.get('vid:'+ag.id+':'+i)}catch{}if(!bl){toast('הסרטון עוד לא ירד למכשיר הזה');return}const u=URL.createObjectURL(bl);openSheet(`<h2 id="sh-t">סרטון האישור של ${esc(s.sig?.name||s.n)}</h2><video class="vbox" src="${u}" controls playsinline></video><div class="row"><button class="btn g sm" data-a="vidsave" data-i="${i}">⤓ שמור את הסרטון</button></div>`)}
-else if(a==='vidsave'){const ag=get(v.id),i=+b.dataset.i,s=ag.signers[i];let bl=null;try{bl=await IDB.get('vid:'+ag.id+':'+i)}catch{}if(bl)dl.save({filename:(ag.title+' - '+(s.sig?.name||s.n)).replace(/[\\/:*?"<>|]/g,'').slice(0,80)+((s.video?.mime||'').includes('mp4')?'.mp4':'.webm'),data:new Uint8Array(await bl.arrayBuffer())}).catch(()=>{})}
+else if(a==='dlvid'){if(v.video&&!b.disabled){b.disabled=true;try{await vidSend(v.req.t+' - '+L('סרטון אישור'),v.video.blob,v.video.mime)}finally{b.disabled=false}}}
+else if(a==='vplay'){const ag=get(v.id),i=+b.dataset.i,s=ag.signers[i];let bl=null;try{bl=await IDB.get('vid:'+ag.id+':'+i)}catch{}if(!bl){toast('הסרטון עוד לא ירד למכשיר הזה');return}const u=URL.createObjectURL(bl);openSheet(`<h2 id="sh-t">סרטון האישור של ${esc(s.sig?.name||s.n)}</h2><video class="vbox" src="${u}" controls playsinline></video><div class="row"><button class="btn g sm" data-a="vidsave" data-i="${i}" disabled>מכין את הסרטון…</button></div>`);const k=ag.id+':'+i;vidOpen={k,bl};await vidShare(bl);const sb=document.querySelector('#sheet [data-a=vidsave]');if(sb&&vidOpen?.bl===bl){sb.disabled=false;sb.textContent=L('⤓ שמור את הסרטון')}}
+else if(a==='vidsave'){const ag=get(v.id),i=+b.dataset.i,s=ag.signers[i];let bl=null;if(vidOpen?.k===ag.id+':'+i)bl=vidOpen.bl;else try{bl=await IDB.get('vid:'+ag.id+':'+i)}catch{}if(bl)await vidSend(ag.title+' - '+(s.sig?.name||s.n),bl,s.video?.mime)}
 else if(a==='getapp'){location.href=/iPhone|iPad/.test(navigator.userAgent)?'https://apps.apple.com/app/mistersign':'https://play.google.com/store/apps/details?id=app.mistersign'}
 else if(a==='profsave'){const g=id=>(document.getElementById(id)?.value||'').trim(),fn=g('pf-fn'),ln=g('pf-ln');setProf({fn,ln,n:[fn,ln].filter(Boolean).join(' '),idn:g('pf-id'),p:g('pf-p'),e:g('pf-e')});closeSheet();toast('הפרטים נשמרו');if(view.name==='edit'&&view.d?.owner&&!view.d.owner.n){const m=prof();view.d.owner={n:m.n,idn:m.idn||'',p:m.p,e:m.e};render()}}
 else if(a==='profdel'){try{localStorage.removeItem(LS+'-me')}catch{}closeSheet();toast('הפרטים השמורים נמחקו')}
