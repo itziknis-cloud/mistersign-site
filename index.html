@@ -829,9 +829,10 @@ const z=new DataView(new ArrayBuffer(22));z.setUint32(0,0x06054b50,true);z.setUi
 const all=[...parts,...cen,new Uint8Array(z.buffer)],out=new Uint8Array(at+cl+22);let k=0;for(const b of all){out.set(b,k);k+=b.length}return out}
 async function makeZip(ag,vids){const files=[{name:cleanName(ag.title)+'.pdf',data:await makePdf(ag)}];
 ag.signers.forEach((s,i)=>{const im=safeImg(s.idimg);if(!im)return;files.push({name:cleanName(`${i+1} - ${L('תעודת זהות')} - ${s.sig?.name||s.n}`)+(im.startsWith('data:image/png')?'.png':im.startsWith('data:image/webp')?'.webp':'.jpg'),data:unb64(im.split(',')[1])})});
-// A converted copy comes with the original, because the fingerprint on the evidence page is of the original.
+// A converted copy comes with the original, because the fingerprint on the evidence page is of the original. The original is in a folder
+// of its own: side by side they looked like two signers' videos, one of them without sound.
 for(const x of vids){const s=ag.signers[x.i],r=await vidShare(x.blob),nm=cleanName(`${x.i+1} - ${L('סרטון אישור')} - ${s.sig?.name||s.n}`);if(r.made)files.push({name:nm+'.mp4',data:new Uint8Array(await r.blob.arrayBuffer())});
-files.push({name:nm+(r.made?' - '+L('קובץ מקור'):'')+vidExt(x.mime),data:new Uint8Array(await x.blob.arrayBuffer())})}
+files.push({name:(r.made?L('מקור לראיה (ייתכן בלי שמע)')+'/':'')+nm+vidExt(x.mime),data:new Uint8Array(await x.blob.arrayBuffer())})}
 return{name:cleanName(ag.title+L(' - חתום'))+'.zip',data:zipBytes(files)}}
 const viewPayload=(ag,ids)=>({id:ag.id,t:ag.title,x:ag.text,h:ag.hash,c:ag.created,o:{n:ag.owner?.n||''},s:ag.signers.map(s=>({n:s.n,r:s.r,sig:s.sig,...(s.sends?{sends:s.sends}:{}),...(s.ret?{ret:s.ret}:{}),...(s.srv?{srv:s.srv}:{}),...(ids&&safeImg(s.idimg)?{idimg:s.idimg}:{})}))});
 // Shared by the card on the agreement screen and the sheet that opens when the last signature arrives.
@@ -992,7 +993,7 @@ else if(a==='profdel'){try{localStorage.removeItem(LS+'-me')}catch{}closeSheet()
 else if(a==='shfile'){const g=get(v.id),ag=trimAg(g,wantOf(g,v));savePdf(ag,L('מצורף ההסכם החתום')+': '+ag.title)}
 else if(a==='vids'||a==='vvids'){v[a==='vids'?'noIds':'noVids']=!b.checked;pkShow(v)}
 else if(a==='cpv')copy(linkOf(v.vcode));
-else if(a==='pkzip'){if(v.pkBusy)return;v.pkBusy=true;pkShow(v);try{const g=get(v.id),w=wantOf(g,v),z=await makeZip(trimAg(g,w),w.vids?await pkVideos(g):[]);v.file={...z,key:pkKey(g,w)};if(view.name==='detail'&&view.id===v.id)view.file=v.file}catch(e){pkSay(e,'לא הצלחתי להכין את הקובץ')}v.pkBusy=false;pkShow(v)}
+else if(a==='pkzip'){if(v.pkBusy)return;v.pkBusy=true;pkShow(v);try{const late=()=>!v.noVids&&get(v.id).signers.find(s=>s.srv?.v===1&&!s.video);if(late())await syncInbox();if(late())throw{novid:late().sig?.name||late().n};const g=get(v.id),w=wantOf(g,v),z=await makeZip(trimAg(g,w),w.vids?await pkVideos(g):[]);v.file={...z,key:pkKey(g,w)};if(view.name==='detail'&&view.id===v.id)view.file=v.file}catch(e){pkSay(e,'לא הצלחתי להכין את הקובץ')}v.pkBusy=false;pkShow(v)}
 // A tap of its own: phones open the share menu only right after a tap, and making the file takes longer than that.
 else if(a==='pksend'){try{if(await dl.save({filename:v.file.name,data:v.file.data})==='downloaded'){v.file.dl=true;pkShow(v)}}catch(e){pkSay(e,'לא הצלחתי לשמור את הקובץ')}}
 else if(a==='vdl'){const o=v.doc;const s=o.s.map(x=>({n:x.n,r:x.r,sig:x.sig,sends:x.sends,ret:x.ret,srv:x.srv,idimg:safeImg(x.idimg)}));save(o.t+L(' - חתום'),exportHtml(o.t,docHtml(o.t,o.x,o.c,s,o.h,true)+evidence({hash:o.h,signers:s})))}
