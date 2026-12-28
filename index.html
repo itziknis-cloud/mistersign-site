@@ -195,7 +195,7 @@ const unpack=async c=>{const s=new Blob([unb32(c)]).stream().pipeThrough(new Dec
 const sha=async t=>{try{const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(d)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch{let h=2166136261;for(const c of t)h=Math.imul(h^c.codePointAt(0),16777619)>>>0;return h.toString(16).padStart(16,'0')}};
 const fp=h=>(h||'').slice(0,16).toUpperCase().match(/.{4}/g)?.join('-')||'';
 const base=()=>APP_URL||location.href.split('#')[0];
-const linkOf=code=>code[0]==='k'?API_URL+'/s#'+code:base()+'#'+code; // a short link opens on the server's page, see shortC
+const SIGN_URL='https://sign.mistersign.app/s#';const linkOf=code=>code[0]==='k'?SIGN_URL+code:base()+'#'+code; // no installed app claims this address, see shortC
 /* ---------- MisterSign server: WhatsApp-verified signing (empty API_URL = off) ---------- */
 const API_URL='https://mistersign-api.itzik-nis.workers.dev';
 const rnd=n=>b32(crypto.getRandomValues(new Uint8Array(n)));
@@ -211,7 +211,7 @@ async function ensureSrv(ag){if(!API_URL||!ag||ag.recv)return;if(!ag.srv){ag.srv
 if(ag.srv.reg===ag.hash&&ag.srv.doc===ag.hash&&(ag.num||!acct?.user))return;try{const jr=await api('/v1/register',{method:'POST',body:JSON.stringify({inbox:ag.srv.b,hash:ag.hash,owner:ag.srv.ok,...(isNative&&pro?{pro:true}:{}),signers:await Promise.all(ag.signers.map(async(s,i)=>({i,ph:s.p&&!s.me?await sha('ms-phone:'+phn(s.p)):null}))),doc:{t:ag.title,x:ag.text,k:ag.srv.k,c:ag.created,o:{n:ag.owner?.n||'',p:ag.owner?.p||'',e:ag.owner?.e||''},s:ag.signers.map(s=>({n:s.n||'',r:s.r||'',p:s.p||'',e:s.e||''}))}})});ag.srv.reg=ag.hash;ag.srv.doc=ag.hash;if(jr?.num)ag.num=jr.num;setTrial(jr?.trial);await put(ag)}catch(e){if(e.status===402){setTrial(e.trial);return'trial'}if(e.status===401){saveAcct(null);return'user'}if(!pro&&acct?.user&&!ag.num&&!trialLeft())return'trial'}}
 /* Short links. WhatsApp and others may cut a long link, and the whole agreement used to be inside it. Now the content is encrypted here,
    kept on the server, and the link has only its address and key: #k + 16 characters (address) + 26 (key). The key never reaches the
-   server. The link goes to the server's page /s, which opens the content and goes on to the full link: older installed apps take every
+   server. The link goes to the page sign.mistersign.app/s, which opens the content and goes on to the full link: older installed apps take every
    mistersign.app link and know only the full one. Without a connection the long link is used, as before. */
 const SHORT=/^k[0-9a-v]{42}$/;
 async function shortC(ag,code){if(!API_URL||!ag.srv?.reg||code.length>2e5)return code;const h=(await sha(code)).slice(0,32);if(ag.lk?.[h])return ag.lk[h];const id=rnd(10),k=rnd(16);
