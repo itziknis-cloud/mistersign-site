@@ -608,7 +608,8 @@ const sidesOf=d=>{d.signers.forEach((s,i)=>{s.g??=i});return Math.max(0,...d.sig
 const nm=x=>String(x||'').replace(/\s+/g,' ').trim().toLowerCase();
 // The sender typed in the signer list too: same name, and no detail that says it is someone else.
 const isMe=(o,s)=>!!nm(o.n)&&nm(s.n)===nm(o.n)&&[x=>String(x.idn||'').replace(/[\s-]/g,''),x=>waNum(x.p),x=>nm(x.e)].every(f=>!f(o)||!f(s)||f(o)===f(s));
-const findMe=(d,S)=>{const c=S.filter(s=>isMe(d.owner,s));return(meSet(d)&&c.find(s=>s.g===+d.meG))||c[0]};
+// On the side they chose the name alone is enough, even if the phone, mail or ID number differ; their own details are the ones kept.
+const findMe=(d,S)=>{const c=S.filter(s=>isMe(d.owner,s)),on=s=>meSet(d)&&s.g===+d.meG;return c.find(on)||S.find(s=>on(s)&&nm(s.n)===nm(d.owner.n))||c[0]};
 // Fixes the sender's side before saving: the one they chose, else the one they typed themselves in, else a side nobody else is on.
 // all: the signers with the empty rows; S: without them; mine: the sender's own row, folded into their details so they sign once.
 function settleMe(d,all,S,mine){const n=sidesOf(d);if(!meSet(d)){let g=n;for(let i=n-1;i>=0;i--)if(!S.some(s=>s.g===i)){g=i;break}d.meG=mine?mine.g:g}
@@ -981,12 +982,12 @@ else if(a==='rm'){v.d.signers.splice(+b.dataset.i,1);render()}
 else if(a==='save'){if(!v.id&&!(await canCreate()))return openPaywall();const d=v.d,err=document.getElementById('err'),all=d.signers,S=(sidesOf(d),all.filter(s=>s.n.trim()||s.p.trim()||s.e.trim()));
 if(!d.title.trim())return err.textContent=L('חסרה כותרת להסכם');if(!d.text.trim())return err.textContent=L('חסר נוסח להסכם');if(S.some(s=>!s.n.trim())||(!S.length&&!(d.solo&&d.meSign)))return err.textContent=L('לכל חותם צריך שם');if([...S,d.owner].some(s=>badIdn(s.idn)))return err.textContent=L('מספר תעודת הזהות לא תקין');if(d.meSign&&!d.owner.n.trim())return err.textContent=L('כדי לחתום בעצמך, מלא את השם שלך');
 const mine=d.meSign?findMe(d,S):null;if(!v.selfOk&&nm(d.owner.n)&&S.some(s=>s!==mine&&nm(s.n)===nm(d.owner.n))){v.selfOk=true;return err.textContent=L(d.meSign?'יש ברשימת החותמים אדם עם אותו שם כמו שלך, אבל עם פרטים אחרים. אם זה אתה, תקן את הפרטים שם או הסר אותו מהרשימה. אם זה אדם אחר עם אותו שם, לחץ שוב על שמירה.':'אחד החותמים ברשימה הוא אתה (אותו שם כמו בפרטים שלך). כדי לחתום בעצמך, סמן למטה "גם אני צד להסכם וחותם עליו". אם זה אדם אחר עם אותו שם, לחץ שוב על שמירה.')}
-if(d.meSign)settleMe(d,all,S,mine);else d.signers=S;if(mine)toast('השם שלך הופיע גם ברשימת החותמים. רשמנו אותך פעם אחת, בצד שלך.');
+const moved=mine&&!(meSet(d)&&mine.g===+d.meG);if(d.meSign)settleMe(d,all,S,mine);else d.signers=S;if(moved)toast('השם שלך הופיע גם ברשימת החותמים. רשמנו אותך פעם אחת, בצד שלך.');
 {const m=prof(),o={n:d.owner.n,p:d.owner.p,e:d.owner.e,...(d.owner.idn?{idn:d.owner.idn.trim()}:{})};if(profName(m).trim()!==String(o.n||'').trim()){o.fn=undefined;o.ln=undefined}setProf(o)}
 if(!b.dataset.later&&blanks(d.text).length)return openFill(v);
 const old=v.id&&get(v.id);const ag={id:v.id||uid0(),created:old?.created||Date.now(),...(old?.srv?{srv:old.srv}:{}),title:d.title.trim(),text:d.text.trim(),owner:d.owner,meOrder:d.meSign?(d.meOrder||'last'):null,signers:d.signers.map((s,i)=>({n:s.n.trim(),idn:(s.idn||'').trim(),r:s.r.trim(),p:s.p.trim(),e:s.e.trim(),g:s.g??i,vid:!!(s.vid??true),rid:!!(s.rid??d.reqId),sent:null,sig:null,...(s.idimg?{idimg:s.idimg}:{})}))};
 if(d.meSign){const me={n:d.owner.n.trim(),idn:(d.owner.idn||'').trim(),r:(d.meRole||'').trim(),p:d.owner.p,e:d.owner.e,g:+d.meG,vid:!!d.meVid,rid:!!(d.meRid??d.reqId),sent:null,sig:null,me:true,...(d.meImg?{idimg:d.meImg}:{})};if(ag.meOrder==='first')ag.signers.unshift(me);else ag.signers.push(me)}ag.signers.sort((a,b)=>a.g-b.g);ag.hash=await sha(ag.title+'\n'+ag.text);
-await put(ag);if(b.dataset.later){view={name:'home',f:'draft'};render();scrollTo(0,0);if(!mine)toast('נשמר לחתימה בהמשך. תמצא אותו ברשימה "לחתימה בהמשך"')}else{const go=()=>openDetail(ag.id,{sheet:ag.meOrder==='first'?null:'send'});if(!needReg(go))go()}}
+await put(ag);if(b.dataset.later){view={name:'home',f:'draft'};render();scrollTo(0,0);if(!moved)toast('נשמר לחתימה בהמשך. תמצא אותו ברשימה "לחתימה בהמשך"')}else{const go=()=>openDetail(ag.id,{sheet:ag.meOrder==='first'?null:'send'});if(!needReg(go))go()}}
 else if(a==='edit'){view=editOf(get(v.id));render()}
 else if(a==='fill')unlockSend(v);
 else if(a==='fillback'){v.ed.d.text=fillText(v);view=v.ed;render();scrollTo(0,0)}
