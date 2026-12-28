@@ -1,0 +1,12 @@
+/s
+  Cache-Control: no-store
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-sO8pixUtbe4WZ+8wLE7nRPq7olBnCmufXvR2XQqmh+A='; style-src 'sha256-+E3u1hQdGxbnF0trDY9WSrs7kkGwHHEBTDIq/WoxXYk='; connect-src https://mistersign-api.itzik-nis.workers.dev; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+/reset
+  Cache-Control: no-store
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Content-Security-Policy: default-src 'none'; script-src 'sha256-U3IKVjOC5yeHS2Qu5T51+Q0R7MAte+98/lu3wJQ34wU='; style-src 'sha256-dsA4gjrwVtcUlBNXxKhvUDczVaV1dAX0gCLq4eTTUtQ='; connect-src https://mistersign-api.itzik-nis.workers.dev; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
