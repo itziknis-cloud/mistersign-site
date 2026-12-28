@@ -610,10 +610,15 @@ const REC=()=>FMT?.rec?new RegExp(FMT.rec,'i'):/^(הואיל|והואיל)/;
 const prev=x=>{const L=String(x||'').split('\n').map(l=>l.trim()).filter(Boolean);return(L.find(l=>/^(הואיל|\d+\.)/.test(l)||REC().test(l))||L[0]||'').replace(/^הואיל\s?ו/,'').replace(REC(),'').replace(/^\d+\.\s*/,'').replace(/[;:]$/,'').slice(0,120)};
 const LEGAL=`<div class="legal" role="note"><b>הבהרה משפטית</b><p>ההסכמים באפליקציה הם נוסח לדוגמה בלבד. הם אינם ייעוץ משפטי ואינם תחליף לו. כל עסקה שונה, ונוסח שמתאים למקרה אחד עלול שלא להתאים למקרה אחר. לפני החתימה מומלץ להתייעץ עם עורך דין.</p></div>`;
 const LEGAL_S=`<p class="legal-s">הנוסח הוא לדוגמה בלבד ואינו ייעוץ משפטי. לפני החתימה מומלץ להתייעץ עם עורך דין.</p>`;
-const applyTpl=(d,t)=>{d.text=t.x;if(t.t)d.title=t.t;const empty=d.signers.every(s=>!s.n.trim()&&!s.p.trim()&&!s.e.trim());if(empty&&t.r.length)d.signers=t.r.map(r=>({n:'',r,p:'',e:''}));else d.signers.forEach((s,i)=>{const r=t.r[s.g??i];if(r)s.r=r})};
+const applyTpl=(d,t)=>{d.text=t.x;if(t.t)d.title=t.t;const empty=d.signers.every(s=>!s.n.trim()&&!s.p.trim()&&!s.e.trim());const R=d.roles=tplRoles(t);if(empty)d.signers=R.map((r,g)=>({n:'',r,p:'',e:'',g}));else d.signers.forEach((s,i)=>{const r=R[s.g??i];if(r)s.r=r})};
+// The role of each side, side A first, and always at least two sides. Copies saved to "my library" before roles were kept by side
+// may lack a side or repeat one; the party lines of the text, such as (hereinafter: "the Lender"), then say who is on which side.
+const partyNames=x=>[...new Set(String(x||'').split('\n').map(l=>l.trim()).filter(l=>PARTYSUB.test(l)&&l.length<70).map(l=>l.match(/["“„«]\s*(.+?)\s*["”“»]/)?.[1]).filter(Boolean))];
+function tplRoles(t){let R=(t.r||[]).map(r=>String(r||'').trim());const P=partyNames(t.x),has=R.filter(Boolean);if(P.length>1&&has.length&&R.length!==P.length&&has.every(r=>P.includes(r)))R=P;while(R.length<2)R.push('');return R}
+const sideRoles=(S,n)=>Array.from({length:n},(_,g)=>S.find(s=>s.g===g&&(s.r||'').trim())?.r.trim()||'');
 // Sides. s.g is the side itself (0 = party A, 1 = party B) and never changes when other signers are removed: a side left without signers stays, empty.
 const meSet=d=>!!d.meSign&&d.meG!=null&&d.meG!=='';
-const sidesOf=d=>{d.signers.forEach((s,i)=>{s.g??=i});return Math.max(0,...d.signers.map(s=>s.g+1),meSet(d)?+d.meG+1:0)};
+const sidesOf=d=>{d.signers.forEach((s,i)=>{s.g??=i});return Math.max(2,...d.signers.map(s=>s.g+1),meSet(d)?+d.meG+1:0)};
 const nm=x=>String(x||'').replace(/\s+/g,' ').trim().toLowerCase();
 // The sender typed in the signer list too: same name, and no detail that says it is someone else.
 const isMe=(o,s)=>!!nm(o.n)&&nm(s.n)===nm(o.n)&&[x=>String(x.idn||'').replace(/[\s-]/g,''),x=>waNum(x.p),x=>nm(x.e)].every(f=>!f(o)||!f(s)||f(o)===f(s));
@@ -623,7 +628,7 @@ const findMe=(d,S)=>{const c=S.filter(s=>isMe(d.owner,s)),on=s=>meSet(d)&&s.g===
 // all: the signers with the empty rows; S: without them; mine: the sender's own row, folded into their details so they sign once.
 function settleMe(d,all,S,mine){const n=sidesOf(d);if(!meSet(d)){let g=n;for(let i=n-1;i>=0;i--)if(!S.some(s=>s.g===i)){g=i;break}d.meG=mine?mine.g:g}
 if(mine){for(const k of['idn','p','e'])if(!String(d.owner[k]||'').trim())d.owner[k]=(mine[k]||'').trim();if(!(d.meRole||'').trim())d.meRole=mine.r;if(!d.meImg&&mine.idimg)d.meImg=mine.idimg}
-if(!(d.meRole||'').trim())d.meRole=all.find(s=>s.g===+d.meG&&(s.r||'').trim())?.r||'';
+if(!(d.meRole||'').trim())d.meRole=all.find(s=>s.g===+d.meG&&(s.r||'').trim())?.r||d.roles?.[+d.meG]||'';
 d.signers=S.filter(s=>s!==mine);if(mine)d.solo=!d.signers.length}
 /* ---------- blanks: an agreement with unfilled fields is not sent and not signed ---------- */
 // Runs of underscores, or of dots as in uploaded files (not the dot leaders of a table of contents).
@@ -706,7 +711,7 @@ async function saveTpls(){await persist()}
 async function del(id){list=list.filter(a=>a.id!==id);await persist()}
 
 /* ---------- state ---------- */
-const APP_VERSION='ms-v42'; // same value as VERSION in sw.js; change both on every release
+const APP_VERSION='ms-v43'; // same value as VERSION in sw.js; change both on every release
 let view={name:'home'};
 const nSigned=ag=>ag.signers.filter(s=>s.sig).length;
 const status=ag=>{const n=nSigned(ag),t=ag.signers.length;if(n===t)return['נחתם במלואו','ok'];if(ag.recv)return['התקבל חתום','ok'];const meTurn=ag.meOrder==='last'&&ag.signers.every(s=>s.me||s.sig);if(meTurn)return['תורך לחתום','w'];if(n||ag.signers.some(s=>s.sent))return[`ממתין לחתימות (${n}/${t})`,'w'];return['טיוטה','']};
@@ -975,8 +980,8 @@ else if(a==='cat'){v.c=b.dataset.k;render()}
 else if(a==='filt'){v.f=b.dataset.k;render()}
 else if(a==='use'||a==='usemy'){const t=a==='use'?TPL[b.dataset.k]:myT[+b.dataset.i];const r=v.ret||{d:newDraft()};applyTpl(r.d,t);view={name:'edit',id:r.id,d:r.d};render();scrollTo(0,0)}
 else if(a==='deltpl'){const i=+b.dataset.i;if(v.cdel!==i){v.cdel=i;render();return}myT.splice(i,1);v.cdel=null;await saveTpls();render();toast('התבנית נמחקה')}
-else if(a==='savetpl'){const d=v.d,err=document.getElementById('err');if(!d.title.trim()||!d.text.trim())return err.textContent=L('כדי לשמור תבנית צריך כותרת ונוסח');myT.unshift({id:uid0(),t:d.title.trim(),x:d.text.trim(),r:d.signers.map(s=>s.r.trim()),f:'',at:Date.now()});await saveTpls();err.textContent=L('');toast('נשמר ב"הספרייה שלי"')}
-else if(a==='tolib'){const ag=get(v.id);myT.unshift({id:uid0(),t:ag.title,x:ag.text,r:ag.signers.map(s=>s.r),f:'',at:Date.now()});await saveTpls();toast('נשמר ב"הספרייה שלי"')}
+else if(a==='savetpl'){const d=v.d,err=document.getElementById('err');if(!d.title.trim()||!d.text.trim())return err.textContent=L('כדי לשמור תבנית צריך כותרת ונוסח');myT.unshift({id:uid0(),t:d.title.trim(),x:d.text.trim(),r:sideRoles([...(meSet(d)?[{g:+d.meG,r:d.meRole}]:[]),...d.signers,...(d.roles||[]).map((r,g)=>({g,r}))],sidesOf(d)),f:'',at:Date.now()});await saveTpls();err.textContent=L('');toast('נשמר ב"הספרייה שלי"')}
+else if(a==='tolib'){const ag=get(v.id);myT.unshift({id:uid0(),t:ag.title,x:ag.text,r:(S=>sideRoles(S,Math.max(2,...S.map(s=>s.g+1))))(ag.signers.map((s,i)=>({...s,g:s.g??i}))),f:'',at:Date.now()});await saveTpls();toast('נשמר ב"הספרייה שלי"')}
 else if(a==='backup'){try{await dl.save({filename:'mistersign-backup-'+new Date().toLocaleDateString('en-CA')+'.json',data:JSON.stringify({app:'mistersign',v:1,at:Date.now(),list,tpls:myT})});toast('הגיבוי נשמר. שמור את הקובץ במקום בטוח')}catch(e){if(e?.code!=='declined')toast('לא הצלחתי לשמור את הגיבוי')}}
 else if(a==='mylib'){view={name:'mylib'};render();scrollTo(0,0)}
 else if(a==='mfold'){v.f=b.dataset.k;render()}
@@ -988,8 +993,8 @@ if(v.i!=null&&myT[v.i])myT[v.i]=it;else myT.unshift(it);await saveTpls();view={n
 else if(a==='dup'){view=editOf(get(v.id),true);render();scrollTo(0,0)}
 else if(a==='rmid'){v.d.idimg=null;render()}
 else if(a==='rmsid'){const ag=structuredClone(get(v.id));delete ag.signers[+b.dataset.i].idimg;await put(ag);openDetail(ag.id)}
-else if(a==='add'){v.d.signers.push({n:'',r:'',p:'',e:'',g:sidesOf(v.d)});render()}
-else if(a==='addin'){const g=+b.dataset.g,S=v.d.signers;let at=-1;S.forEach((s,i)=>{if(s.g===g)at=i});S.splice(at+1,0,{n:'',r:S[at]?.r||'',p:'',e:'',g});render()}
+else if(a==='add'){const d=v.d,n=sidesOf(d);let g=0;while(g<n&&(d.signers.some(s=>s.g===g)||meSet(d)&&+d.meG===g))g++;d.signers.push({n:'',r:d.roles?.[g]||'',p:'',e:'',g});d.signers.sort((a,b)=>a.g-b.g);render()}
+else if(a==='addin'){const g=+b.dataset.g,S=v.d.signers;let at=-1;S.forEach((s,i)=>{if(s.g===g)at=i});S.splice(at+1,0,{n:'',r:S[at]?.r||v.d.roles?.[g]||'',p:'',e:'',g});render()}
 else if(a==='rm'){v.d.signers.splice(+b.dataset.i,1);render()}
 else if(a==='save'){if(!v.id&&!(await canCreate()))return openPaywall();const d=v.d,err=document.getElementById('err'),all=d.signers,S=(sidesOf(d),all.filter(s=>s.n.trim()||s.p.trim()||s.e.trim()));
 if(!d.title.trim())return err.textContent=L('חסרה כותרת להסכם');if(!d.text.trim())return err.textContent=L('חסר נוסח להסכם');if(S.some(s=>!s.n.trim())||(!S.length&&!(d.solo&&d.meSign)))return err.textContent=L('לכל חותם צריך שם');if([...S,d.owner].some(s=>badIdn(s.idn)))return err.textContent=L('מספר תעודת הזהות לא תקין');if(d.meSign&&!d.owner.n.trim())return err.textContent=L('כדי לחתום בעצמך, מלא את השם שלך');
