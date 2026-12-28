@@ -677,7 +677,7 @@ async function saveTpls(){await persist()}
 async function del(id){list=list.filter(a=>a.id!==id);await persist()}
 
 /* ---------- state ---------- */
-const APP_VERSION='ms-v37'; // same value as VERSION in sw.js; change both on every release
+const APP_VERSION='ms-v38'; // same value as VERSION in sw.js; change both on every release
 let view={name:'home'};
 const nSigned=ag=>ag.signers.filter(s=>s.sig).length;
 const status=ag=>{const n=nSigned(ag),t=ag.signers.length;if(n===t)return['נחתם במלואו','ok'];if(ag.recv)return['התקבל חתום','ok'];const meTurn=ag.meOrder==='last'&&ag.signers.every(s=>s.me||s.sig);if(meTurn)return['תורך לחתום','w'];if(n||ag.signers.some(s=>s.sent))return[`ממתין לחתימות (${n}/${t})`,'w'];return['טיוטה','']};
