@@ -3,8 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>MisterSign</title>
-<meta name="description" content="MisterSign – create agreements, send them for signature and get them back signed. Signed agreements are backed by evidence.">
+<title>MisterSign | חתימה דיגיטלית על חוזים והסכמים אונליין</title>
+<meta name="description" content="חתימה דיגיטלית על חוזים והסכמים מהטלפון: בוחרים חוזה מוכן או מעלים קובץ, שולחים קישור בוואטסאפ, SMS או מייל ומקבלים הסכם חתום. החודש הראשון חינם.">
+<link rel="canonical" href="https://mistersign.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="MisterSign">
+<meta property="og:locale" content="he_IL">
+<meta property="og:title" content="MisterSign | חתימה דיגיטלית על חוזים והסכמים">
+<meta property="og:description" content="יוצרים הסכם, שולחים קישור לחתימה בוואטסאפ, SMS או מייל ומקבלים אותו חתום.">
+<meta property="og:url" content="https://mistersign.app/">
+<meta property="og:image" content="https://mistersign.app/icons/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://mistersign.app/#org","name":"MisterSign","url":"https://mistersign.app/","logo":"https://mistersign.app/icons/icon-512.png","email":"support@mistersign.app"},{"@type":"WebSite","@id":"https://mistersign.app/#website","name":"MisterSign","url":"https://mistersign.app/","inLanguage":"he","publisher":{"@id":"https://mistersign.app/#org"}},{"@type":"WebApplication","name":"MisterSign","url":"https://mistersign.app/","applicationCategory":"BusinessApplication","operatingSystem":"Web","inLanguage":["he","en","ar","ru","es","fr","de"],"description":"חתימה דיגיטלית על חוזים והסכמים ושליחה לחתימה בוואטסאפ, SMS או מייל","publisher":{"@id":"https://mistersign.app/#org"}}]}</script>
 <meta name="theme-color" content="#18287a">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -45,6 +55,7 @@ main{max-width:860px;margin:auto;padding:24px max(4vw,14px,env(safe-area-inset-l
 h1{font-size:clamp(28px,5vw,40px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
 h2{font-size:21px;margin:0 0 12px}
 .mute{color:var(--mute)}.small{font-size:14px}
+#about{max-width:860px;margin:auto;padding:8px max(5vw,16px) 48px}#about h2{font-size:24px;line-height:1.25;margin:0 0 8px}#about h3{font-size:17px;margin:22px 0 2px}#about ol{padding-inline-start:22px}#about li{margin:6px 0}#about a{color:var(--blue)}#about .lk{display:flex;flex-wrap:wrap;gap:2px 18px;margin:0}#about .lk a{padding:8px 0}
 .btn{font:inherit;font-weight:700;min-height:44px;padding:9px 18px;border-radius:10px;border:1.5px solid var(--blue);background:var(--blue);color:light-dark(#fff,#10131c);cursor:pointer;display:inline-flex;align-items:center;gap:8px;text-decoration:none;justify-content:center}
 .btn.g{background:transparent;color:var(--blue)}.btn.r{background:transparent;border-color:var(--stamp);color:var(--stamp)}
 .btn.wa{background:#1f9d55;border-color:#1f9d55;color:#fff}.btn.sm{min-height:38px;padding:6px 12px;font-size:14px}
@@ -150,6 +161,16 @@ label.btn input{display:none}
 <div class="hdr-r"><small>יוצרים הסכם, שולחים לחתימה ומקבלים אותו חתום</small><select id="lang" aria-label="Language"></select></div>
 </div><nav class="tabsn" id="nav"><button data-a="home" data-v="home">ההסכמים שלי</button><button data-a="mylib" data-v="mylib">הספרייה שלי</button><button data-a="lib" data-v="lib">הסכמים מובנים</button></nav></header>
 <main id="app"><p class="mute">טוען…</p></main>
+<!-- For visitors from search engines: shown under the sign-in form on the website only, never in the apps. The linked pages are built by tools/seo. -->
+<section id="about" lang="he" dir="rtl" data-nt hidden>
+<h2>חתימה דיגיטלית על חוזים והסכמים</h2>
+<p>עם MisterSign מכינים חוזה, שולחים אותו לחתימה בוואטסאפ, ב-SMS או במייל ומקבלים אותו חתום. הצד השני חותם באצבע בדפדפן, בחינם ובלי להתקין כלום.</p>
+<ol><li>בוחרים אחד מ-21 <a href="/contracts/">חוזים לדוגמה</a> או <a href="/sign-pdf/">מעלים קובץ PDF או Word</a>.</li><li><a href="/remote-signing/">שולחים קישור לחתימה</a> לכל אחד מהצדדים.</li><li>מקבלים הסכם חתום עם עמוד ראיות: מועד, כתובת IP, אימות בוואטסאפ וטביעת אצבע של הנוסח.</li></ol>
+<h3>חוזים נפוצים</h3>
+<p class="lk"><a href="/contracts/rental-agreement/">חוזה שכירות</a><a href="/contracts/loan-agreement/">הסכם הלוואה</a><a href="/contracts/nda/">הסכם סודיות</a><a href="/contracts/car-sale-agreement/">הסכם מכר רכב</a><a href="/contracts/freelance-agreement/">הסכם פרילנס</a><a href="/contracts/employment-agreement/">הסכם העסקה</a><a href="/contracts/renovation-contract/">חוזה שיפוצים</a><a href="/contracts/">כל החוזים</a></p>
+<h3>מדריכים</h3>
+<p class="lk"><a href="/digital-signature/">איך חותמים דיגיטלית</a><a href="/electronic-signature-law/">האם חתימה דיגיטלית תקפה</a><a href="/en/" lang="en">English</a><a href="/support.html">תמיכה</a><a href="/terms.html">תנאי שימוש</a><a href="/privacy.html">פרטיות</a></p>
+</section>
 <div class="toast" id="toast" role="status"></div>
 <div class="sheet" id="sheet" hidden><div class="sh-bg" data-a="shclose"></div><div class="sh-box" role="dialog" aria-modal="true" aria-labelledby="sh-t"><button class="sh-x" data-a="shclose" aria-label="סגור">✕</button><div id="sh-c"></div></div></div>
 <div class="sheet" id="wasel" style="z-index:30" hidden><div class="sh-bg" data-wax></div><div class="sh-box" role="dialog" aria-modal="true" aria-labelledby="wa-t"><button class="sh-x" data-wax aria-label="סגור">✕</button><div id="wa-c"></div></div></div>
@@ -167,12 +188,14 @@ for(const n of ns){if(!/[\u0590-\u05FF]/.test(n.nodeValue)||n.parentElement?.clo
 for(const el of root.querySelectorAll('[placeholder],[aria-label],[alt],[title],[data-l]'))for(const a of['placeholder','aria-label','alt','title','data-l']){const x=el.getAttribute(a);if(x&&/[\u0590-\u05FF]/.test(x))el.setAttribute(a,L(x))}}
 const loadPack=l=>MS[l]?Promise.resolve(MS[l]):new Promise((res,rej)=>{const t=document.createElement('script');t.src='i18n/'+l+'.js';t.onload=()=>res(MS[l]);t.onerror=rej;document.head.appendChild(t)});
 const pickLang=()=>{try{const x=localStorage.getItem('ms-lang');if(x&&LANGS.some(l=>l[0]===x))return x}catch{}for(const n of navigator.languages||[navigator.language||'he']){const c=String(n).slice(0,2).toLowerCase();if(c==='iw')return'he';if(LANGS.some(l=>l[0]===c))return c}return'en'};
+const langChosen=()=>{try{return!!localStorage.getItem('ms-lang')}catch{return false}};
 async function setLang(l,save){let pk=null;if(l!=='he'){try{pk=await loadPack(l)}catch{l='he'}}
 LANG=l;const m=LANGS.find(x=>x[0]===l);LOC=m[3];document.documentElement.lang=l;document.documentElement.dir=m[2];
 DICT=pk?{s:pk.ui,p:(pk.re||[]).map(([a,b])=>[new RegExp(a),b])}:null;TPL=pk?buildTpl(pk.tpl):TPL_HE;FMT=pk?.tpl?.fmt||null;
 if(save)try{localStorage.setItem('ms-lang',l)}catch{}
 const sel=document.getElementById('lang');if(sel){sel.innerHTML=LANGS.map(x=>`<option value="${x[0]}"${x[0]===l?' selected':''}>${x[1]}</option>`).join('')}
-document.title='MisterSign';
+/* The Hebrew title in the page is the one search engines show, so only a language the person chose replaces it. */
+if(l!=='he'&&langChosen())document.title='MisterSign';
 trHeader()}
 function trHeader(){const hd=document.querySelector('header');const sel=document.getElementById('lang');for(const n of hd.querySelectorAll('small,#nav button,.logo'))if(n.dataset.he==null)n.dataset.he=n.tagName==='BUTTON'&&!n.classList.contains('logo')?n.textContent:'';
 for(const b of hd.querySelectorAll('#nav button'))b.textContent=DICT?L(b.dataset.he):b.dataset.he;const sm=hd.querySelector('small');if(!sm.dataset.h0)sm.dataset.h0=sm.textContent;sm.textContent=DICT?L(sm.dataset.h0):sm.dataset.h0;
@@ -719,7 +742,7 @@ async function saveTpls(){await persist()}
 async function del(id){list=list.filter(a=>a.id!==id);await persist()}
 
 /* ---------- state ---------- */
-const APP_VERSION='ms-v44'; // same value as VERSION in sw.js; change both on every release
+const APP_VERSION='ms-v45'; // same value as VERSION in sw.js; change both on every release
 let view={name:'home'};
 const nSigned=ag=>ag.signers.filter(s=>s.sig).length;
 const status=ag=>{const n=nSigned(ag),t=ag.signers.length;if(n===t)return['נחתם במלואו','ok'];if(ag.recv)return['התקבל חתום','ok'];const meTurn=ag.meOrder==='last'&&ag.signers.every(s=>s.me||s.sig);if(meTurn)return['תורך לחתום','w'];if(n||ag.signers.some(s=>s.sent))return[`ממתין לחתימות (${n}/${t})`,'w'];return['טיוטה','']};
@@ -747,7 +770,7 @@ return`<div class="paper">${stamp&&done?'<div class="stamp">חתום ✓</div>':
 const evidence=ag=>{const s=ag.signers.filter(x=>x.sig);if(!s.length)return'';const vs=s.filter(x=>x.video);return`<div class="paper" style="font-family:Heebo,sans-serif"><h2>עמוד ראיות</h2>${ag.num?`<p style="margin:0 0 6px">מספר הסכם: <b class="fp">${esc(ag.num)}</b></p>`:''}${vs.length?`<h3 style="font-size:15px;margin:10px 0 6px">סרטוני אישור</h3><table class="stack"><thead><tr><th>חותם</th><th>התקבל</th><th>טביעת אצבע של הסרטון (SHA-256)</th></tr></thead><tbody>${vs.map(x=>`<tr><td data-l="חותם">${esc(x.sig.name)}</td><td data-l="התקבל">${esc(fmt(x.video.at))}</td><td data-l="טביעת אצבע" class="fp" dir="ltr" style="word-break:break-all;font-size:11px">${esc(x.video.sha)}</td></tr>`).join('')}</tbody></table>`:''}<p class="small" style="color:#6a6c80">טביעת אצבע מלאה (SHA-256) של נוסח ההסכם: <span class="fp" style="word-break:break-all">${esc(ag.hash)}</span></p><table class="stack"><thead><tr><th>חותם</th><th>תפקיד</th><th>מועד חתימה</th><th>אזור זמן</th><th>מכשיר</th><th>אופן</th></tr></thead><tbody>${s.map(x=>`<tr><td data-l="חותם">${esc(x.sig.name)}</td><td data-l="תפקיד">${esc(x.r)}</td><td data-l="מועד חתימה">${esc(fmt(x.sig.at))}</td><td data-l="אזור זמן">${esc(x.sig.tz)}</td><td data-l="מכשיר">${esc(x.sig.dev)}</td><td data-l="אופן">${x.sig.k==='t'?'הקלדה':'ציור'}${x.sig.via==='here'?', במכשיר השולח':', בקישור'}</td></tr>`).join('')}</tbody></table>${s.some(x=>x.sends?.length||x.ret||x.sig.fp)?(()=>{const who=(n,c)=>n||c?`<span data-nt>${esc(n||'')}</span>${c?`<br><span dir="ltr" data-nt${c.includes('@')?'':' style="white-space:nowrap"'}>${esc(c).replace('@','<wbr>@')}</span>`:''}`:'—';const row=(x,k,ch,fn,fc,tn,tc,at)=>`<tr><td data-l="חותם">${esc(x.sig.name)}</td><td data-l="פעולה">${k}</td><td data-l="ערוץ">${ch}</td><td data-l="מאת">${who(fn,fc)}</td><td data-l="אל">${who(tn,tc)}</td><td data-l="מועד">${at?esc(fmt(at)):'—'}</td><td data-l="קוד חתימה"><b class="fp" dir="ltr">${esc(x.sig.fp||'—')}</b></td></tr>`;return`<h3 style="font-size:15px;margin:20px 0 6px">פרטי שליחה וקוד חתימה</h3><table class="stack"><thead><tr><th>חותם</th><th>פעולה</th><th>ערוץ</th><th>מאת</th><th>אל</th><th>מועד</th><th>קוד חתימה</th></tr></thead><tbody>${s.map(x=>(x.sends||[]).map(f=>row(x,'נשלח לחתימה',CH[f.ch]||'—',f.fn,f.from,x.n||x.sig.name,f.to,f.at)).join('')+(x.ret?.srv?row(x,'הוחזר חתום ואומת',CH.wa,x.sig.name,x.ret.from,'MisterSign','',x.ret.at):x.ret?row(x,'הוחזר חתום',CH[x.ret.ch]||'קישור שהועתק',x.sig.name,x.ret.from,(ag.owner||{}).n||'',x.ret.ch==='mail'?(ag.owner||{}).e:(ag.owner||{}).p,x.ret.at):'')+(!x.sends?.length&&!x.ret?row(x,x.sig.via==='here'?'חתם במכשיר השולח':'—','—','','','','',0):'')).join('')}</tbody></table><p class="small" style="color:#6a6c80">פרטי השליחה והקבלה נרשמו במכשיר השולח. ערוץ ההחזרה נקבע לפי הכפתור שהחותם לחץ עליו, והמספר או המייל הם אלה שנרשמו לחותם בהסכם.</p><p class="small" style="color:#6a6c80">קוד החתימה מחושב מהחתימה עצמה ומופיע גם בהודעה שהחותם שלח בחזרה מהטלפון או מהמייל שלו. כדאי לשמור את השיחה הזאת.</p>`})():''}${s.some(x=>x.srv)?`<h3 style="font-size:15px;margin:20px 0 6px">אימות בשרת MisterSign</h3><table class="stack"><thead><tr><th>חותם</th><th>נשלח מהמספר (לפי וואטסאפ)</th><th>תואם למספר בהסכם</th><th>נקלט בשרת</th><th>כתובת IP</th><th>קוד אימות</th></tr></thead><tbody>${s.filter(x=>x.srv).map(x=>`<tr><td data-l="חותם">${esc(x.sig.name)}</td><td data-l="נשלח מהמספר (לפי וואטסאפ)"><span dir="ltr" data-nt>+${esc(x.srv.from)}</span></td><td data-l="תואם למספר בהסכם">${x.srv.match===1?'כן':x.srv.match===0?'לא':'—'}</td><td data-l="נקלט בשרת">${esc(fmt(x.srv.sub))}</td><td data-l="כתובת IP"><span dir="ltr" data-nt>${esc(x.srv.ip||'—')}</span></td><td data-l="קוד אימות"><b class="fp" dir="ltr">MS-${esc(x.srv.token)}</b></td></tr>`).join('')}</tbody></table><p class="small" style="color:#6a6c80">השעות, כתובת ה-IP והמספר נרשמו בשרת של MisterSign, ולא בטלפון של אחד הצדדים. את המספר מסר וואטסאפ עצמו. השרת חתם על כל אימות בחתימה דיגיטלית, ואפשר לבדוק אותה מול המפתח הציבורי בכתובת mistersign.app/key.json.</p>${s.filter(x=>x.srv?.rc).map(x=>`<p class="small fp" dir="ltr" style="word-break:break-all;color:#6a6c80;text-align:left">${esc(JSON.stringify(x.srv.rc))}</p>`).join('')}`:''}</div>`};
 
 /* ---------- views ---------- */
-let lastV=null;function render(){if(gated()&&!OPEN_VIEWS.includes(view.name))view={name:'auth',mode:acct?.user?'setpw':'in',next:view,d:{e:'',pw:'',pw2:''}};document.getElementById('nav').style.display=gated()?'none':'';if(lastV&&lastV!==view&&lastV.name==='video')vidStop(lastV);lastV=view;document.body.classList.toggle('cam',view.name==='video'&&!view.err&&(!!view.stream||view.state==='review'));render0();trDom(app);trHeader();vidAttach()}
+let lastV=null;function render(){if(gated()&&!OPEN_VIEWS.includes(view.name))view={name:'auth',mode:acct?.user?'setpw':'in',next:view,d:{e:'',pw:'',pw2:''}};document.getElementById('nav').style.display=gated()?'none':'';if(lastV&&lastV!==view&&lastV.name==='video')vidStop(lastV);lastV=view;document.body.classList.toggle('cam',view.name==='video'&&!view.err&&(!!view.stream||view.state==='review'));render0();document.getElementById('about').hidden=isNative||view.name!=='auth'||view.mode!=='in'||(LANG!=='he'&&langChosen());trDom(app);trHeader();vidAttach()}
 function render0(){
 const v=view;{const cur={home:'home',detail:'home',edit:'home',mylib:'mylib',tedit:'mylib',lib:'lib'}[v.name];for(const n of document.querySelectorAll('#nav button'))n.toggleAttribute('aria-current',n.dataset.v===cur),n.dataset.v===cur?n.setAttribute('aria-current','page'):0}
 if(v.name==='home'){
